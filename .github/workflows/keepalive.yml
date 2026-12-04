@@ -1,0 +1,20 @@
+# Автопинг Supabase: бесплатный проект засыпает после недели без запросов.
+# Раз в 3 дня GitHub делает один маленький запрос к базе, и проект остаётся живым.
+name: Supabase keepalive
+on:
+  schedule:
+    - cron: "17 6 */3 * *"   # каждые 3 дня в 06:17 UTC
+  workflow_dispatch: {}       # можно запустить вручную во вкладке Actions
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping database
+        run: |
+          # Публичный ключ (он и так есть в config.js); функция ping() просто возвращает 1
+          code=$(curl -s -o out.txt -w "%{http_code}" -X POST \
+            "https://pktfiegpxhymtlaspsze.supabase.co/rest/v1/rpc/ping" \
+            -H "apikey: sb_publishable_ZULgJU9H-dzsmYy5tFr2ww_TBRCcRpw" \
+            -H "Content-Type: application/json" -d '{}')
+          echo "status=$code body=$(cat out.txt)"
+          test "$code" = "200"
