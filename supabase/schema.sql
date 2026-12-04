@@ -39,3 +39,8 @@ grant execute on function public.delete_my_account() to authenticated;
 
 -- Служебная функция Supabase: закрыть вызов извне
 revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+
+-- Пинг для автопинга из GitHub Actions (чтобы бесплатный проект не засыпал)
+create or replace function public.ping() returns int language sql security invoker set search_path = '' as $$ select 1 $$;
+revoke all on function public.ping() from public;
+grant execute on function public.ping() to anon, authenticated;
