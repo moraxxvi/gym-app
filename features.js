@@ -379,3 +379,60 @@ function notifAsk(){
   return `<div class="card pop" id="nask"><b>🔔 Напомнить, чтобы огонёк не погас?</b><div class="muted small">Напомним в день тренировки и предупредим, если пропустишь.</div>
     <div class="row" style="margin-top:10px"><button class="opt on" onclick="pushEnable()">Включить</button><button class="opt" onclick="localStorage.setItem('notifAsked','1');$('#nask').remove()">Не сейчас</button></div></div>`;
 }
+
+/* ---------- Статистика для владельца ----------
+   Сервер отдаёт её только аккаунту из списка админов и только обезличенно: без почт, имён и id.
+   Гости не считаются — их данные живут только на их телефоне. */
+let ADMIN=load("isAdmin",false), STATS=null;
+async function adminCheck(){
+  if(!ACCT||!sb) return;
+  try{const r=await sb.rpc("is_admin"); const v=!!r.data&&!r.error;
+    if(v!==ADMIN){ADMIN=v;localStorage.setItem("isAdmin",JSON.stringify(v));if(tab==="account")render()}}catch{}
+}
+async function openStats(){
+  tab="stats";STATS=null;render();
+  try{const r=await sb.rpc("admin_stats");STATS=r.error?{err:r.error.message}:r.data}catch(e){STATS={err:String(e.message??e)}}
+  if(tab==="stats")render();
+}
+function statsCalc(D){
+  const now=Date.now(), wk=now-7*864e5, t0=+dayStart(now), me=profile;
+  const c={total:D.total,new7:D.new7,new1:D.new1,push:D.push,act7:0,actToday:0,fire:0,grey:0,best:0,pr:0,w7:0,wAll:0,old:0,back:0,started:0,
+    sex:{},place:{},goal:{},level:{}};
+  for(const r of D.rows){
+    const S=(r.s??[]).map(ts=>({ts:+ts})).filter(s=>s.ts>0);
+    c.wAll+=S.length; c.w7+=S.filter(s=>s.ts>=wk).length;
+    if(S.length) c.started++;
+    if(S.some(s=>s.ts>=wk)) c.act7++;
+    if(S.some(s=>s.ts>=t0)) c.actToday++;
+    if(r.pr) c.pr++;
+    if(now-r.c>=7*864e5){c.old++; if(S.some(s=>s.ts>=r.c+7*864e5)) c.back++}
+    let st={state:"none",count:0};
+    try{profile=r.p?.days?r.p:null; st=streakInfo(S)}catch{} finally{profile=me}
+    if(st.state==="fire") c.fire++; else if(st.state==="grey") c.grey++;
+    c.best=Math.max(c.best,st.best??0);
+    const p=r.p??{}, inc=(k,v)=>c[k][v]=(c[k][v]??0)+1;
+    if(r.p){inc("sex",p.sex??"—");inc("place",p.place??"gym");inc("goal",p.goal??"—");inc("level",p.level??"—")}
+  }
+  return c;
+}
+function statsView(){
+  const back=`<button class="link back" onclick="tab='account';render()">← Назад</button>`;
+  if(!STATS) return back+`<div class="hero"><h1>Статистика</h1><p class="muted">Считаю…</p></div>`;
+  if(STATS.err) return back+`<div class="hero"><h1>Статистика</h1></div><div class="card warn">Не получилось загрузить: ${esc(STATS.err)}</div>`;
+  const c=statsCalc(STATS), pc=(a,b)=>b?` <span class="muted small">${Math.round(a/b*100)}%</span>`:"";
+  const tile=(t,v,sub="")=>`<div class="stat"><div class="muted">${t}</div><b>${v}</b>${sub?`<div class="muted small">${sub}</div>`:""}</div>`;
+  const NAMES={sex:{f:"Девушки",m:"Парни","—":"Не указали"},place:{gym:"Зал",homedb:"Дом + гантели",home:"Дом без инвентаря",street:"Турники"},
+    goal:{mass:"Мышцы",strength:"Сила",tone:"Форма",lose:"Похудеть","—":"—"},level:{new:"Новички",back:"Возвращаются",stuck:"Новая программа",plateau:"Не растут","—":"—"}};
+  const bars=(k,t)=>{const o=c[k],n=Object.values(o).reduce((a,b)=>a+b,0); if(!n) return "";
+    return `<h3>${t}</h3>${Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([v,x])=>`<div class="sbar"><span>${NAMES[k][v]??esc(v)}</span>
+      <i><em style="width:${Math.round(x/n*100)}%"></em></i><b>${x}</b></div>`).join("")}`};
+  return back+`<div class="hero"><div class="kicker">Только для тебя</div><h1>Статистика</h1>
+    <p class="muted small">Без имён и почт. Гости не считаются — их данные только у них на телефоне.</p></div>
+  <h2>Люди</h2><div class="stats">${tile("Аккаунтов",c.total)}${tile("За 7 дней",`+${c.new7}`)}${tile("Сегодня",`+${c.new1}`)}</div>
+  <h2>Тренируются</h2><div class="stats">${tile("За неделю",c.act7+pc(c.act7,c.total),"хотя бы раз")}${tile("Сегодня",c.actToday)}${tile("Начали",c.started+pc(c.started,c.total),"1+ трен.")}</div>
+  <div class="stats">${tile("Тренировок",c.w7,"за неделю")}${tile("Всего",c.wAll,"тренировок")}${tile("Вернулись",c.old?c.back+pc(c.back,c.old):"—","после 1-й недели")}</div>
+  <h2>Огонёк и прогресс</h2><div class="stats">${tile("🔥 Горит",c.fire)}${tile("🩶 Серый",c.grey,"могут спасти")}${tile("Рекорд",`${c.best} дн.`,"самый длинный")}</div>
+  <div class="stats">${tile("📈 Растут",c.pr+pc(c.pr,c.started),"подняли вес за 2 нед.")}${tile("🔔 Уведомления",c.push)}</div>
+  <h2>Кто они</h2><div class="card">${bars("sex","Для кого")}${bars("place","Где тренируются")}${bars("goal","Цель")}${bars("level","Опыт")}</div>
+  <button class="btn ghost" onclick="openStats()">Обновить</button>`;
+}

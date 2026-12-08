@@ -106,7 +106,7 @@ function render(){
   document.body.classList.toggle("inwork",tab==="workout"||gate);
   const nt=["edit","import"].includes(tab)?"plan":tab;
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===nt));
-  const v={today:todayView,plan:planView,lib:libView,progress:progressView,guides:guidesView,workout:workoutView,edit:editView,import:importView,
+  const v={stats:statsView,today:todayView,plan:planView,lib:libView,progress:progressView,guides:guidesView,workout:workoutView,edit:editView,import:importView,
     welcome:welcomeView,auth:authView,account:accountView}[tab];
   const top=TITLES[tab]!==undefined?topBar():"";
   $("#app").innerHTML=top+((!profile&&["today","plan"].includes(tab))?quizView():v());

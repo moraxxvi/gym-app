@@ -121,7 +121,7 @@ async function onSignedIn(user){
   rawSet("owner",user.id);
   ACCT={id:user.id,email:user.email,name:user.user_metadata?.name||""}; rawSet("acct",ACCT);
   GUEST=false; try{localStorage.removeItem("guest")}catch{}   // гостевые тренировки остаются и уезжают в облако
-  await sync(); tab="today"; render();
+  await sync(); tab="today"; render(); adminCheck();
 }
 
 /* ---------- Профиль ---------- */
@@ -130,6 +130,7 @@ function accountView(){
   return `<button class="link back" onclick="tab='today';render()">← Назад</button>
     <div class="phead"><span class="ava big">${esc((ACCT.name||ACCT.email)[0].toUpperCase())}</span><div><h1>${esc(ACCT.name||"Профиль")}</h1><div class="muted small">${esc(ACCT.email)}</div></div></div>
     <div class="card small">☁️ ${syncState||"Прогресс сохраняется в облако автоматически."}</div>
+    ${ADMIN?`<button class="btn ghost" onclick="openStats()">📊 Статистика приложения</button>`:""}
     ${settingsBlock()}
     <h2>Аккаунт</h2>
     ${isStandalone()?"":`<button class="btn ghost" onclick="openInstall()">📲 Установить на телефон</button>`}
@@ -143,6 +144,7 @@ async function logout(){
   if(!(await sync()) && !confirm("Нет связи — последние тренировки ещё не сохранились в облако. Всё равно выйти? Они пропадут с этого телефона.")) return;
   await pushUnsubDevice();                 // чтобы чужие напоминания не приходили на этот телефон
   try{await sb?.auth.signOut()}catch{}
+  ADMIN=false; try{localStorage.removeItem("isAdmin")}catch{}
   clearLocal(); ACCT=null; ["acct","owner"].forEach(k=>{try{localStorage.removeItem(k)}catch{}});
   tab="welcome"; render();
 }
@@ -206,4 +208,5 @@ if(W&&!W.tg){W=null;save("workout",null);tab="today"} // незаконченн�
 if(!ACCT&&!GUEST) tab="welcome";
 render();
 authInit();
+setTimeout(adminCheck,1500);   // кнопка «Статистика» — только у владельца
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")) navigator.serviceWorker.register("sw.js").then(()=>pushCheck()).catch(()=>{});
