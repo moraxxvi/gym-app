@@ -24,6 +24,9 @@ create table if not exists public.push_queue(
 alter table public.push_queue enable row level security;
 create policy "own queue read" on public.push_queue for select to authenticated using ((select auth.uid())=user_id);
 grant select on public.push_queue to authenticated;
+-- серверной функции (service_role) нужны права явно — без них она молча видела пустые таблицы
+grant select, insert, update, delete on public.push_subs, public.push_queue to service_role;
+grant usage, select on sequence public.push_queue_id_seq to service_role;
 
 -- set_my_push_plan(items jsonb): заменяет будущее расписание человека (≤40 штук, ≤15 дней вперёд)
 -- push_config(): только для service_role (серверная функция push-send)

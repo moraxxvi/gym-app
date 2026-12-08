@@ -16,8 +16,9 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails("https://moraxxvi.github.io/gym-app/", c.vapid_public, c.vapid_private);
 
   const send = async (userIds: string[], msgs: Map<string, { title: string; body: string; kind: string }[]>) => {
-    const { data: subs } = await sb.from("push_subs").select("endpoint,user_id,p256dh,auth").in("user_id", userIds);
-    let ok = 0, gone = 0;
+    const { data: subs, error: se } = await sb.from("push_subs").select("endpoint,user_id,p256dh,auth").in("user_id", userIds);
+    let ok = 0, gone = 0; const errors: unknown[] = [];
+    if (se) { console.error("subs read failed", se.message); errors.push({ db: se.message }); }
     for (const s of subs ?? []) for (const m of msgs.get(s.user_id) ?? []) {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
@@ -25,10 +26,12 @@ Deno.serve(async (req) => {
         ok++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
+        const err = { host: new URL(s.endpoint).host, code, body: String((e as { body?: string }).body ?? (e as Error).message ?? e).slice(0, 300) };
+        console.error("push failed", JSON.stringify(err)); errors.push(err);
         if (code === 404 || code === 410) { await sb.from("push_subs").delete().eq("endpoint", s.endpoint); gone++; }
       }
     }
-    return { ok, gone };
+    return { ok, gone, subs: subs?.length ?? 0, errors };
   };
 
   // Тест от приложения: только себе
@@ -43,8 +46,9 @@ Deno.serve(async (req) => {
 
   // Плановая отправка
   const now = Date.now();
-  const { data: due } = await sb.from("push_queue").select("id,user_id,title,body,kind,at").is("sent_at", null)
+  const { data: due, error: de } = await sb.from("push_queue").select("id,user_id,title,body,kind,at").is("sent_at", null)
     .lte("at", new Date(now).toISOString()).order("at").limit(500);
+  if (de) { console.error("queue read failed", de.message); return json({ error: de.message }, 500); }
   if (!due?.length) return json({ due: 0 });
   const fresh = due.filter((d) => now - Date.parse(d.at) < 3 * 3600e3);   // опоздавшие больше чем на 3 часа не шлём
   const msgs = new Map<string, { title: string; body: string; kind: string }[]>();
