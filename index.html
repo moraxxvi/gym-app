@@ -60,9 +60,9 @@
   .setinfo b{font-family:var(--head);font-size:20px;text-transform:uppercase}
   .row{display:flex;gap:10px} .row>*{flex:1} .links{justify-content:space-between} .links>*{flex:none}
   .inputs label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px;margin-top:10px}
-  input,select{background:#000;border:1px solid var(--line);color:var(--text);border-radius:4px;padding:14px;font-size:22px;width:100%;font-family:var(--head)}
+  input,select,textarea{background:#000;border:1px solid var(--line);color:var(--text);border-radius:4px;padding:14px;font-size:22px;width:100%;font-family:var(--head)}
   select{font-size:16px;font-family:var(--body);padding:12px}
-  input:focus,select:focus{outline:2px solid var(--acc);border-color:transparent}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
   .err{color:var(--acc);font-size:14px;min-height:20px;margin-top:6px}
   .rest{text-align:center;padding-top:40px} .cd{font-size:96px;color:var(--acc);line-height:1;margin:16px 0}
   .rest .stats{text-align:left}
@@ -79,7 +79,7 @@
   .ectl{display:flex;align-items:center;gap:3px} .ectl span{color:var(--muted)}
   .ectl input{width:42px;flex:none;padding:8px 2px;font-size:17px;text-align:center}
   .ib,.unit{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:4px;min-width:32px;height:38px;cursor:pointer;flex:none;font-size:15px;padding:0}
-  .unit{color:var(--acc);font-size:13px;padding:0 6px} .ectl .ib:first-of-type{margin-left:auto}
+  .unit{color:var(--acc);font-size:13px;padding:0 6px} .ectl .cfgb{margin-right:auto}
   .card.sel{border-color:var(--acc)}
   .welcome{text-align:center;padding-top:48px} .wlogo{width:84px;height:84px;border-radius:18px}
   .wl{text-align:left;display:inline-block;margin:10px 0 18px;color:var(--text)} .wl li::marker{color:var(--acc)}
@@ -122,6 +122,18 @@
   .wdp .opt{flex:1;padding:10px 0;text-align:center;min-width:0}
   .isteps{display:flex;flex-direction:column;gap:10px;margin:14px 0} .istep{display:flex;gap:12px;align-items:flex-start}
   .istep>b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;font-family:var(--head)}
+  .stp{display:flex;align-items:center;gap:8px;margin:10px 0} .stp>span{flex:1;color:var(--muted);font-size:15px}
+  .stp input{width:64px;flex:none;text-align:center;font:700 22px var(--head);padding:10px 0}
+  .sb{width:52px;height:52px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:26px;cursor:pointer}
+  .sb:active{background:var(--acc)}
+  .cfgb{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:4px;height:40px;padding:0 12px;font:600 15px var(--body);cursor:pointer;flex:none}
+  .imp{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:10px} .imp img{width:44px;height:44px;object-fit:cover;border-radius:4px;flex:none}
+  .imp .row{align-items:center;gap:10px} .imp .cfgb{margin-top:8px}
+  .impq{margin-top:10px;padding:10px;border-radius:4px;background:#1d1d1d;font-size:14px} .impq .row{margin-top:8px} .impq .opt{flex:1;white-space:normal}
+  .imp.check .impq{border-left:3px solid #ffb648} .imp.none .impq{border-left:3px solid #4da3ff}
+  textarea.area{width:100%;font:15px/1.5 var(--body);padding:12px;resize:vertical;min-height:220px}
+  .pairbox{margin-top:12px;padding:12px;border:1px solid #4da3ff;border-radius:4px;background:rgba(77,163,255,.06)} .pairbox>.row{justify-content:space-between;align-items:baseline}
+  .badge{display:inline-block;background:var(--acc);color:#fff;font:700 11px var(--head);padding:3px 6px;border-radius:3px;vertical-align:middle;margin-left:6px}
   .chart{width:100%} .chart text{fill:var(--muted);font-size:10px} .chart text.hi{fill:var(--text);font-size:13px;font-weight:600}
 </style>
 </head>
@@ -143,6 +155,7 @@
 <script src="extra.js"></script>
 <script src="app.js"></script>
 <script src="gamify.js"></script>
+<script src="features.js"></script>
 <script src="auth.js"></script>
 </body>
 </html>

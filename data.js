@@ -181,10 +181,13 @@ const DAYS = {
   arms:{t:"Руки",ex:["bbcurl","skull","hammer","ohext","preacher","pushdown","dips"]},
   glA:{t:"Ягодицы + ноги A",ex:["hipthrust","squat","rdl","bulgarian","abduct","hyper","cablecrunch"]},
   glB:{t:"Ягодицы + ноги B",ex:["legpress","stepup","glute","legcurl","abduct","calf","plank"]},
-  upLight:{t:"Верх тела",ex:["pulldown","dbbench","seatedrow","ohp","latraise","pushdown","curl"]}
+  upLight:{t:"Верх тела",ex:["pulldown","dbbench","seatedrow","ohp","latraise","pushdown","curl"]},
+  glFullA:{t:"Всё тело, упор на ягодицы A",ex:["hipthrust","squat","pulldown","dbbench","rdl","abduct","plank"]},
+  glFullB:{t:"Всё тело, упор на ягодицы B",ex:["legpress","glute","seatedrow","ohp","bulgarian","legcurl","cablecrunch"]}
 };
 const PROGRAMS = {
-  2:[{id:"fb2",t:"Фулбади A / B",about:"Всё тело за тренировку. Лучшее для старта.",d:["fullA","fullB"]}],
+  2:[{id:"fb2",t:"Фулбади A / B",about:"Всё тело за тренировку. Лучшее для старта.",d:["fullA","fullB"]},
+     {id:"glute2",t:"Акцент на ноги и ягодицы",about:"Всё тело, но каждую тренировку начинаешь с ягодиц и ног.",d:["glFullA","glFullB"]}],
   3:[{id:"fb3",t:"Фулбади A / B / C",about:"Классика для новичка: всё тело 3 раза в неделю.",d:["fullA","fullB","fullC"]},
      {id:"ppl3",t:"Тяни / Толкай / Ноги",about:"Каждая группа раз в неделю, тренировки объёмнее.",d:["push","pull","legs"]},
      {id:"glute3",t:"Акцент на ноги и ягодицы",about:"Два дня низа с упором на ягодицы и один день верха.",d:["glA","upLight","glB"]}],
@@ -192,8 +195,10 @@ const PROGRAMS = {
      {id:"split4",t:"Сплит по группам",about:"Грудь, спина, ноги, плечи — по дню.",d:["chest","back","legs","shoulders"]},
      {id:"glute4",t:"Акцент на ноги и ягодицы",about:"Низ и верх по очереди, в днях низа упор на ягодицы.",d:["glA","upLight","glB","upB"]}],
   5:[{id:"ulppl",t:"Верх / Низ + Тяни / Толкай / Ноги",about:"Микс: много объёма, но мышцы успевают восстановиться.",d:["upA","lowA","push","pull","legs"]},
-     {id:"bro5",t:"Сплит по группам",about:"Отдельный день на каждую группу, включая руки.",d:["chest","back","legs","shoulders","arms"]}],
-  6:[{id:"ppl6",t:"Тяни / Толкай / Ноги × 2",about:"Для опытных: каждая мышца 2 раза в неделю.",d:["push","pull","legs","push2","pull2","legs2"]}]
+     {id:"bro5",t:"Сплит по группам",about:"Отдельный день на каждую группу, включая руки.",d:["chest","back","legs","shoulders","arms"]},
+     {id:"glute5",t:"Акцент на ноги и ягодицы",about:"Три дня с упором на ягодицы и два дня верха.",d:["glA","upLight","glB","upB","glFullB"]}],
+  6:[{id:"ppl6",t:"Тяни / Толкай / Ноги × 2",about:"Для опытных: каждая мышца 2 раза в неделю.",d:["push","pull","legs","push2","pull2","legs2"]},
+     {id:"glute6",t:"Акцент на ноги и ягодицы",about:"Для опытных: низ и верх по очереди, ягодицы 3 раза в неделю.",d:["glA","upLight","glB","upB","glFullA","upLight"]}]
 };
 const SETS = {strength:"4 × 5–6",mass:"3 × 8–12",tone:"3 × 12–15"};
 // Изоляция и пресс — всегда в лёгком режиме, даже при цели «сила»

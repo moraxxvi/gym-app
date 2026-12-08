@@ -11,8 +11,10 @@ function welcomeView(){
   return `<div class="welcome"><img src="icon.svg" alt="" class="wlogo">
     <div class="kicker">Бесплатно и на русском</div><h1>Зал для новичка</h1>
     <p class="muted">План тренировок как от тренера, техника с фото и подсказки, когда добавлять вес.</p>
-    <ul class="wl"><li>10 готовых программ или своя</li><li>53 упражнения с фото и картой мышц</li><li>Таймер отдыха и дневник прогресса</li></ul>
+    <ul class="wl"><li>13 готовых программ, своя или из заметок</li><li>53 упражнения с фото и картой мышц</li><li>Таймер отдыха и дневник прогресса</li></ul>
     <button class="btn big" onclick="startTour()">Посмотреть, как это работает</button>
+    <button class="btn ghost" onclick="guestStart()">Зайти как гость</button>
+    <p class="muted small" style="text-align:center;margin-top:-4px">Без регистрации — всё работает, данные только на этом телефоне</p>
     <button class="link" onclick="authMode='login';authMsg='';tab='auth';render()">Уже есть аккаунт? Войти</button></div>`;
 }
 
@@ -35,7 +37,7 @@ const TOUR=[
   {tab:"workout",sel:".links",t:"Техника и замена",b:"Забыл технику — открой фото и подсказки. Тренажёр занят — замени на похожее упражнение. После подхода включится таймер отдыха."},
   {tab:"lib",sel:".list",t:"53 упражнения",b:"Фото начала и конца движения, карта мышц, как делать и частые ошибки."},
   {tab:"progress",sel:".cal",t:"Прогресс",b:"Календарь тренировок и график, как растут твои веса."},
-  {tab:"plan",sel:".seg",t:"Свои программы",b:"Бери готовую программу из 10 или собери свою: дни, упражнения, подходы — как хочешь."}
+  {tab:"plan",sel:".seg",t:"Свои программы",b:"Бери готовую из 13, собери свою или просто вставь программу из заметок — приложение само её разберёт."}
 ];
 function startTour(){
   saved={profile,logs,sessions,W}; DEMO=true;
@@ -78,7 +80,8 @@ function authView(){
     <button class="btn big" id="ab" onclick="doAuth()">${su?"Зарегистрироваться":"Войти"}</button>
     <button class="link" onclick="authMode='${su?"login":"signup"}';authMsg='';render()">${su?"Уже есть аккаунт? Войти":"Нет аккаунта? Зарегистрироваться"}</button>
     ${!su&&RESET_ENABLED?`<button class="link" onclick="resetPw()">Забыл пароль</button>`:""}
-    <button class="link" onclick="tab='welcome';render()">← Назад</button>`;
+    ${su&&!GUEST?`<button class="btn ghost" onclick="guestStart()">Попробовать без регистрации</button>`:""}
+    <button class="link" onclick="tab=GUEST?'account':'welcome';render()">← Назад</button>`;
 }
 const ruErr=e=>{const m=String(e?.message??e);
   if(/Invalid login credentials/i.test(m)) return "Неверная почта или пароль";
@@ -108,20 +111,22 @@ async function resetPw(){const e=$("#ae").value.trim();if(!e)return $("#err").te
   const r=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
   $("#err").textContent=r.error?ruErr(r.error):"Если такая почта есть, мы отправили ссылку для смены пароля"}
 
-const KEYS=["profile","logs","sessions","myprogs","myex"];
+const KEYS=["profile","logs","sessions","myprogs","myex","plogs"];
 const rawSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 function clearLocal(){[...KEYS,"objts","workout"].forEach(k=>{try{localStorage.removeItem(k)}catch{}});
-  profile=null;logs=[];sessions=[];myProgs={};myEx={};W=null}
+  profile=null;logs=[];sessions=[];myProgs={};myEx={};plogs=[];W=null}
 async function onSignedIn(user){
   const owner=load("owner",null);
   if(owner&&owner!==user.id) clearLocal();   // на телефоне были данные другого человека — не смешиваем
   rawSet("owner",user.id);
   ACCT={id:user.id,email:user.email,name:user.user_metadata?.name||""}; rawSet("acct",ACCT);
+  GUEST=false; try{localStorage.removeItem("guest")}catch{}   // гостевые тренировки остаются и уезжают в облако
   await sync(); tab="today"; render();
 }
 
 /* ---------- Профиль ---------- */
 function accountView(){
+  if(!ACCT) return guestView();
   return `<div class="hero"><div class="kicker">Аккаунт</div><h1>${esc(ACCT.name||"Профиль")}</h1><p class="muted">${esc(ACCT.email)}</p></div>
     <div class="card small">☁️ ${syncState||"Прогресс сохраняется в облако автоматически."}</div>
     ${isStandalone()?"":`<button class="btn ghost" onclick="openInstall()">📲 Установить на телефон</button>`}
@@ -153,7 +158,7 @@ function merge(a,b){
   const u=(x,y,key)=>{const m=new Map();[...(x??[]),...(y??[])].forEach(i=>{const k=key(i);if(!m.has(k))m.set(k,i)});return [...m.values()].sort((p,q)=>(p.ts??0)-(q.ts??0))};
   const newer=(b.objts??0)>(a.objts??0)?b:a;
   return {logs:u(a.logs,b.logs,l=>[l.sid??l.date,l.ts??"",l.ex,l.w,l.r].join("|")),sessions:u(a.sessions,b.sessions,s=>s.sid),
-    profile:newer.profile??a.profile??b.profile??null,myprogs:newer.myprogs??{},myex:{...(b.myex??{}),...(a.myex??{})},objts:Math.max(a.objts??0,b.objts??0)};
+    profile:newer.profile??a.profile??b.profile??null,myprogs:newer.myprogs??{},myex:{...(b.myex??{}),...(a.myex??{})},plogs:u(a.plogs,b.plogs,l=>[l.who,l.sid,l.ts,l.ex,l.w,l.r].join("|")),objts:Math.max(a.objts??0,b.objts??0)};
 }
 let syncing=null, again=false, qt;
 function queueSync(){ if(!ACCT||DEMO) return; clearTimeout(qt); qt=setTimeout(()=>sync(),2000) }
@@ -162,13 +167,13 @@ async function sync(show){
   if(syncing){again=true;return syncing}
   syncing=(async()=>{
     try{
-      const local={profile,logs,sessions,myprogs:myProgs,myex:myEx,objts:load("objts",0)};
+      const local={profile,logs,sessions,myprogs:myProgs,myex:myEx,plogs,objts:load("objts",0)};
       const {data,error}=await sb.from("user_data").select("data").eq("user_id",ACCT.id).maybeSingle();
       if(error) throw error;
       const m=data?merge(local,data.data):local;
       const up=await sb.from("user_data").upsert({user_id:ACCT.id,data:m,updated_at:new Date().toISOString()});
       if(up.error) throw up.error;
-      profile=m.profile; logs=m.logs; sessions=m.sessions; myProgs=m.myprogs; myEx=m.myex;
+      profile=m.profile; logs=m.logs; sessions=m.sessions; myProgs=m.myprogs; myEx=m.myex; plogs=m.plogs??[];
       KEYS.forEach(k=>rawSet(k,m[k])); rawSet("objts",m.objts);
       syncState="Сохранено в облако: "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
       return true;
@@ -190,10 +195,10 @@ async function authInit(){
 }
 
 /* ================= Запуск приложения ================= */
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(tab==="edit"&&!confirm("Выйти из конструктора без сохранения?"))return;ED=null;tab=b.dataset.tab;render()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(["edit","import"].includes(tab)&&!confirm("Выйти без сохранения?"))return;ED=null;IMP=null;tab=b.dataset.tab;render()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tab==="workout")tick()});
 if(W&&!W.tg){W=null;save("workout",null);tab="today"} // незаконченная тренировка из старой версии
-if(!ACCT) tab="welcome";
+if(!ACCT&&!GUEST) tab="welcome";
 render();
 authInit();
 if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});

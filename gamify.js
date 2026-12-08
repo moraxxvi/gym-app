@@ -162,9 +162,9 @@ function toggleDraftWd(d){const w=new Set(draft.wdays);w.has(d)?w.delete(d):w.ad
 function togglePlanWd(d){const w=new Set(wdaysNow());w.has(d)?w.delete(d):w.add(d);if(!w.size)return alert("Нужен хотя бы один день");setWdays([...w]);render()}
 
 /* ---------- Рекорд прямо во время тренировки ---------- */
-function isPR(l){
+function isPR(l,src=logs){
   const sec=!!l.sec, w=+l.w, k=sec?"s":w>0?"w":"bw", v=sec?+l.r:w>0?e1rm(w,+l.r):+l.r;
-  const prev=logs.filter(x=>x!==l&&x.ex===l.ex&&(x.sec?"s":+x.w>0?"w":"bw")===k&&(x.ts??0)<=(l.ts??0));
+  const prev=src.filter(x=>x!==l&&x.ex===l.ex&&(x.sec?"s":+x.w>0?"w":"bw")===k&&(x.ts??0)<=(l.ts??0));
   if(!prev.length) return false;
   return v>Math.max(...prev.map(x=>x.sec?+x.r:+x.w>0?e1rm(+x.w,+x.r):+x.r))+1e-9;
 }
@@ -189,6 +189,7 @@ function rewardView(s){
     <div class="card flamecard pop"><span class="bigflame fire">🔥</span><div><b>${sc.count} ${plural(sc.count,"день","дня","дней")}</b><div class="muted small">${sc.count>b.streak.count?"Огонёк растёт!":"Огонёк горит"}${sc.best===sc.count&&sc.count>1?" · это твой рекорд!":""}</div></div></div>
     ${R.newPrs.length?`<h3>🏆 Новые рекорды</h3>${R.newPrs.map(l=>`<div class="card pr pop">${nm(l.ex)}: <b>${l.sec?l.r+" с":num(l.w)+" кг × "+l.r}</b></div>`).join("")}`:""}
     ${R.newAch.length?`<h3>Новые достижения</h3><div class="achs">${R.newAch.map(x=>achCard(x,true)).join("")}</div>`:""}
+    ${s.pair?`<div class="card pop">👥 <b>${esc(s.pair.name)}</b>: ${s.pair.sets} ${plural(s.pair.sets,"подход","подхода","подходов")} · ${num(Math.round(s.pair.ton))} кг${s.pair.prs?` · 🏆 ${s.pair.prs} ${plural(s.pair.prs,"рекорд","рекорда","рекордов")}`:""}<div class="muted small">Отличная работа вдвоём!</div></div>`:""}
     <div class="stats"><div class="stat"><div class="muted">Подходов</div><b>${s.sets}</b></div>
       <div class="stat"><div class="muted">Минут</div><b>${s.dur}</b></div>
       <div class="stat"><div class="muted">Тоннаж</div><b>${num(Math.round(s.ton))} кг</b></div></div>
