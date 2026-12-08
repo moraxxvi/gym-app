@@ -296,7 +296,7 @@ function buildPushPlan(){
   const lose=s.freezes?"сгорит заморозка ❄️":"огонёк погаснет";
   if(N.streak&&grey&&s.count){
     const missed=s.state==="grey"?s.missed:todo[0];
-    add(at(grey,10),"streak","🩶 Огонёк в опасности!",`Ты пропустил ${DOW_FULL[missed.getDay()]}. Потренируйся ${dl?(+dl===+grey?"сегодня":"до конца "+DOW_END[dl.getDay()]):"на этой неделе"}, иначе ${lose}.`);
+    add(at(grey,10),"streak","🩶 Огонёк в опасности!",`Ты ${gx("пропустил","пропустила")} ${DOW_FULL[missed.getDay()]}. Потренируйся ${dl?(+dl===+grey?"сегодня":"до конца "+DOW_END[dl.getDay()]):"на этой неделе"}, иначе ${lose}.`);
     if(dl) add(at(dl,20,30),"last","⏰ Последний шанс!",`Огонёк ${s.count} ${plural(s.count,"день","дня","дней")} — если не потренироваться сегодня, ${lose}.`);
   }
   if(N.workout){let k=nextDayIdx();

@@ -26,7 +26,7 @@ const wdText=wd=>DOW_ORDER.filter(d=>wd.includes(d)).map(d=>DOW[d]).join(", ");
 
 /* ---------- Огонёк ----------
    Горит, пока ты тренируешься по своему расписанию. Дни отдыха по плану его не гасят.
-   Пропустил свой день → огонёк серый: успей потренироваться до конца следующего дня по плану.
+   Пропустишь свой день → огонёк серый: успей потренироваться до конца следующего дня по плану.
    Не успел → погас (если нет заморозки ❄️: даётся за каждые 5 тренировок, максимум 2). */
 function streakInfo(S=sessions){
   const perDay={}; S.forEach(s=>{const k=dkey(s.ts);perDay[k]=(perDay[k]??0)+1});
@@ -58,7 +58,8 @@ function streakInfo(S=sessions){
 const LEVELS=[[1,"Новичок"],[3,"Любитель"],[6,"Регуляр зала"],[10,"Качок"],[15,"Машина"],[20,"Зверь"],[30,"Легенда зала"]];
 const needXp=n=>50*n*(n-1);                       // ур.2 = 100 XP, ур.5 = 1000, ур.10 = 4500
 const levelOf=xp=>Math.max(1,Math.floor((1+Math.sqrt(1+0.08*xp))/2));
-const titleOf=lv=>LEVELS.filter(([n])=>lv>=n).pop()[1];
+const LEVELS_F=[[1,"Новенькая"],[3,"Любительница"],[6,"Своя в зале"],[10,"Спортсменка"],[15,"Машина"],[20,"Огонь"],[30,"Легенда зала"]];
+const titleOf=lv=>(profile?.sex==="f"?LEVELS_F:LEVELS).filter(([n])=>lv>=n).pop()[1];
 const e1rm=(w,r)=>w*(1+r/30);                     // примерный максимум на 1 раз (формула Эпли)
 const XP={set:10,workout:50,pr:100,ach:50};
 
@@ -108,6 +109,11 @@ const ACH=[
   {id:"early",ic:"🌅",t:"Ранняя пташка",d:"Тренировка до 8 утра",test:g=>g.early},
   {id:"late",ic:"🌙",t:"Ночной качок",d:"Тренировка после 21:00",test:g=>g.late}
 ];
+// Для девушек — женские формы (то же достижение, тот же id)
+const ACH_F={w5:["Втянулась"],w25:["Постоянная"],pr10:["Рекордсменка"],late:["Ночная тренировка"],wk:[0,"Закрыла все дни недели по плану"],
+  pr1:[0,"Побила свой рекорд"],t1:[0,"Подняла 1 000 кг за всё время"],t10:[0,"Подняла 10 000 кг за всё время"],t100:[0,"Подняла 100 000 кг за всё время"]};
+for(const a of ACH){const f=ACH_F[a.id];if(!f)continue;const t=a.t,d=a.d;
+  Object.defineProperty(a,"t",{get:()=>profile?.sex==="f"&&f[0]||t});Object.defineProperty(a,"d",{get:()=>profile?.sex==="f"&&f[1]||d})}
 
 /* ---------- Верхняя плашка на экране «Сегодня» ---------- */
 function gameBar(){
@@ -122,10 +128,10 @@ function streakBanner(s){
   const wd=DOW_ORDER.map(d=>d);
   if(s.state==="grey"){
     const dl=s.deadline, dlToday=+dayStart(dl)===+dayStart(Date.now());
-    return `<div class="sbanner grey">🩶 <div><b>Огонёк в опасности!</b><br>Ты пропустил ${DOW_FULL[s.missed.getDay()]}. Потренируйся ${dlToday?"сегодня":"до конца "+DOW_END[dl.getDay()]}, иначе он погаснет.${s.freezes?` Если не успеешь — сгорит одна заморозка ❄️.`:""}</div></div>`;
+    return `<div class="sbanner grey">🩶 <div><b>Огонёк в опасности!</b><br>Ты ${gx("пропустил","пропустила")} ${DOW_FULL[s.missed.getDay()]}. Потренируйся ${dlToday?"сегодня":"до конца "+DOW_END[dl.getDay()]}, иначе он погаснет.${s.freezes?` Если не успеешь — сгорит одна заморозка ❄️.`:""}</div></div>`;
   }
   if(s.state==="none"&&s.had) return `<div class="sbanner grey">💨 <div><b>Огонёк погас</b><br>Ничего страшного — начни новую серию сегодня 💪</div></div>`;
-  if(s.trainedToday) return `<div class="wnote">✅ Сегодня ты уже потренировался — огонёк горит!</div>`;
+  if(s.trainedToday) return `<div class="wnote">✅ Сегодня ты уже ${gx("потренировался","потренировалась")} — огонёк горит!</div>`;
   if(s.planToday) return `<div class="wnote">🔥 Сегодня по плану тренировка — держи огонь!</div>`;
   if(s.state==="fire") return `<div class="wnote">😌 Сегодня отдых по плану — огонёк в безопасности</div>`;
   return "";
@@ -146,7 +152,7 @@ function openStreak(){
     ${weekStrip()}
     <h3>Как работает огонёк</h3><ul>
       <li>Твои дни тренировок: <b>${wdText(wdaysNow())}</b>. Дни отдыха огонёк не гасят.</li>
-      <li>Пропустил свой день — огонёк станет серым. Успей потренироваться до конца следующего дня по плану.</li>
+      <li>Пропустишь свой день — огонёк станет серым. Успей потренироваться до конца следующего дня по плану.</li>
       <li>За каждые 5 тренировок даётся заморозка ❄️ (максимум 2). Она спасёт огонёк, если заболел или уехал.</li></ul>
     <button class="btn ghost" onclick="$('#dlg').close();tab='plan';planMode='cur';render()">Изменить дни тренировок</button>`;
   if(!$("#dlg").open)$("#dlg").showModal();

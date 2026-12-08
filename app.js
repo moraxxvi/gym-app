@@ -21,6 +21,7 @@ const today=()=>new Date().toLocaleDateString("ru-RU");
 const X=id=>EX[id]??myEx[id]??{n:"Удалённое упражнение",m:"",cues:[],err:[]};   // любое упражнение по id
 const img=(id,n=0)=>EX[id]?`img/${id}-${n}.jpg`:"icon.svg";
 const nm=id=>esc(X(id).n);
+const gx=(m,f)=>profile?.sex==="f"?f:m;   // мужская / женская форма слова
 
 /* ================= Цели (подходы × повторы) ================= */
 const baseSets=()=>{const g=profile?.goal??"mass"; return profile?.level==="new"&&(g==="mass"||g==="strength")?SETS.mass:SETS[g]??SETS.mass};
@@ -249,7 +250,7 @@ function todayView(){
   const work=`<div class="card wcard"><div class="kicker">${date}</div><h1>День ${i+1}: ${esc(day.t)}</h1>
     <div class="muted small">${esc(curProg().t)} · ${day.ex.length} ${plural(day.ex.length,"упражнение","упражнения","упражнений")} · ~${mins} мин</div>
     <div class="list">${day.ex.map((e,j)=>{const t=day.tg[j],s=suggest(e,t);
-      return exRow(e,t.s,`openEx('${e}',${i},${j})`,`<div class="muted small">${s.prev?"прошлый: "+s.prev:"ещё не делал"}</div>`)}).join("")}</div>
+      return exRow(e,t.s,`openEx('${e}',${i},${j})`,`<div class="muted small">${s.prev?"прошлый: "+s.prev:gx("ещё не делал","ещё не делала")}</div>`)}).join("")}</div>
     <button class="btn big" onclick="startWorkout(${i})">Начать тренировку</button>
     <button class="btn ghost" onclick="openPair(${i})">👥 Тренироваться вдвоём</button>
     ${d.length>1?`<details class="other"><summary>Выбрать другой день</summary><div class="opts">${d.map((x,j)=>
