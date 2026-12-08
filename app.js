@@ -86,13 +86,14 @@ function render(){
     ?`<button class="acctbtn" onclick="tab='account';render()" aria-label="Аккаунт">${esc((ACCT.name||ACCT.email)[0].toUpperCase())}</button>`:"";
   $("#app").innerHTML=acct+((!profile&&["today","plan"].includes(tab))?quizView():v());
   if(tab==="workout") tick();
+  if(tab==="workout"&&summary?.reward) requestAnimationFrame(playReward);
   window.scrollTo(0,0);
 }
 const exRow=(e,right,click,sub="")=>`<div class="ex" onclick="${click}"><img src="${img(e)}" alt="" loading="lazy">
   <div class="grow"><div class="name">${nm(e)}</div>${sub}</div><span class="tag">${right}</span></div>`;
 
 /* ---------- Анкета ---------- */
-let draft={level:"new",days:3,split:"fb3",goal:"mass",injury:false};
+let draft={level:"new",days:3,split:"fb3",goal:"mass",injury:false,wdays:[1,3,5]};
 function quizView(){
   const q=(key,label,opts)=>`<h2>${label}</h2><div class="opts">${opts.map(([v,t])=>
     `<button class="opt ${draft[key]===v?"on":""}" onclick="pick('${key}',${typeof v==="string"?`'${v}'`:v})">${t}</button>`).join("")}</div>`;
@@ -104,13 +105,17 @@ function quizView(){
     ${draft.level==="new"&&draft.days>=5?`<div class="card warn">Новичку обычно хватает 3–4 тренировок: мышцы растут во время отдыха. Но выбор за тобой.</div>`:""}
     <h2>Какая схема?</h2>${PROGRAMS[draft.days].map(p=>`<div class="card pick ${p.id===draft.split?"sel":""}" onclick="pick('split','${p.id}')">
       <h3>${p.t}</h3><div class="muted">${p.about}</div></div>`).join("")}
+    <h2>В какие дни будешь ходить?</h2>${wdPicker(draft.wdays,"toggleDraftWd")}
+    <div class="muted small" style="margin-top:-6px">${draft.wdays.length===draft.days?"По этим дням будет гореть твой огонёк 🔥":`Выбери ${draft.days} ${plural(draft.days,"день","дня","дней")} (сейчас ${draft.wdays.length})`}</div>
     ${q("goal","Какая цель?",[["mass","Набрать мышцы"],["strength","Стать сильнее"],["tone","Подтянуть форму"]])}
     ${q("injury","Есть травмы или боли?",[[false,"Нет"],[true,"Да"]])}
-    <button class="btn" onclick="makePlan()">Составить план</button>`;
+    <div id="qerr" class="err"></div><button class="btn" onclick="makePlan()">Составить план</button>`;
 }
-function pick(k,v){draft[k]=v;if(k==="days")draft.split=PROGRAMS[v][0].id;render()}
-function makePlan(){profile={...draft,swaps:{}};save("profile",profile);tab="today";render()}
-function ownStart(){profile={...draft,level:"stuck",swaps:{}};save("profile",profile);newProg()}
+function pick(k,v){draft[k]=v;if(k==="days"){draft.split=PROGRAMS[v][0].id;draft.wdays=[...DEF_WDAYS[v]]}render()}
+function makePlan(){
+  if(draft.wdays.length!==draft.days){$("#qerr").textContent=`Выбери ${draft.days} ${plural(draft.days,"день","дня","дней")} тренировок`;return}
+  const {wdays:wd,...rest}=draft; profile={...rest,swaps:{},wdHist:[{from:0,wd:[...wd].sort()}]};save("profile",profile);tab="today";render()}
+function ownStart(){const {wdays:wd,...rest}=draft;profile={...rest,level:"stuck",swaps:{},wdHist:[{from:0,wd:[...wd].sort()}]};save("profile",profile);newProg()}
 
 /* ---------- Сегодня ---------- */
 function weekKey(d){const t=new Date(d);t.setHours(0,0,0,0);t.setDate(t.getDate()-((t.getDay()+6)%7));return t.getTime()}
@@ -126,10 +131,9 @@ function todayView(){
   const i=pickDay??nextDayIdx(), day=d[i];
   const date=new Date().toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
   return `${profile.injury?`<div class="card warn">Раз есть травмы или боли — перед началом покажись врачу. Если упражнение вызывает боль, пропусти его.</div>`:""}
+  ${gameBar()}${weekStrip()}${installBanner()}${recoveryCard()}
   <div class="hero"><div class="kicker">${date}</div><h1>День ${i+1}: ${esc(day.t)}</h1>
     <div class="muted small">${esc(curProg().t)}</div></div>
-  <div class="stats"><div class="stat"><div class="muted">Серия</div><b class="acc">${streak()} нед</b></div>
-    <div class="stat"><div class="muted">На этой неделе</div><b>${thisWeek()} / ${d.length}</b></div></div>
   <div class="list">${day.ex.map((e,j)=>{const t=day.tg[j],s=suggest(e,t);
     return exRow(e,t.s,`openEx('${e}',${i},${j})`,`<div class="muted small">${s.prev?"прошлый: "+s.prev:"ещё не делал"}</div>`)}).join("")}</div>
   <button class="btn big" onclick="startWorkout(${i})">Начать тренировку</button>
@@ -150,6 +154,7 @@ function curView(){
     back:"Первые 2 недели делай на 1 подход меньше и бери ~60% от прежних весов. Мышцы вспомнят быстро, связки — медленнее.",
     stuck:"Записывай каждый подход — приложение подскажет, когда добавлять вес."};
   return `<div class="hero"><div class="kicker">${p.days.length} дн. в неделю${p.custom?" · своя":""}</div><h1>${esc(p.t)}</h1><p class="muted">${esc(p.about)}</p></div>
+  <div class="card"><h3 style="margin:0 0 4px">🔥 Дни тренировок</h3><div class="muted small">По ним горит огонёк. Отметь, в какие дни ходишь.</div>${wdPicker(wdaysNow(),"togglePlanWd")}</div>
   ${p.custom?"":`<div class="card small">Подходы × повторы: <b class="acc">${baseSets()}</b> в базовых. ${tips[profile.level]}</div>`}
   ${days().map((d,i)=>`<h2>День ${i+1} — ${esc(d.t)}</h2><div class="list">${d.ex.map((e,j)=>
     exRow(e,d.tg[j].s,`openEx('${e}',${i},${j})`,e!==d.orig[j]?`<div class="small acc">заменено</div>`:"")).join("")}</div>`).join("")}
@@ -320,7 +325,9 @@ function doneSet(){
   const w=t.sec?0:parseFloat(String($("#w").value).replace(",",".")), r=parseInt($("#r").value);
   if(!t.sec&&!(w>=0)) return $("#err").textContent="Введи вес (0, если без веса)";
   if(!(r>0)) return $("#err").textContent=t.sec?"Введи, сколько секунд держал":"Введи количество повторов";
-  logs.push({ex,w,r,sec:t.sec,date:today(),ts:Date.now(),sid:W.sid});save("logs",logs);
+  const L={ex,w,r,sec:t.sec,date:today(),ts:Date.now(),sid:W.sid}; logs.push(L);save("logs",logs);
+  try{navigator.vibrate?.(30)}catch{}
+  if(isPR(L)){toast(`🏆 <b>Новый рекорд!</b> ${nm(ex)}: ${t.sec?r+" с":num(w)+" кг × "+r}`);try{navigator.vibrate?.([80,50,80,50,160])}catch{}}
   if(W.set<t.sets){W.set++;W.restUntil=Date.now()+restSec(ex,t)*1000}
   else if(W.i<W.ex.length-1){W.i++;W.set=1;W.restUntil=Date.now()+restSec(ex,t)*1000}
   else return finish();
@@ -338,11 +345,11 @@ function finish(){
   sessions.push(s);save("sessions",sessions);
   W=null;save("workout",null);
   const ups=[...new Set(ls.map(l=>l.ex))].filter(e=>suggest(e,w.tg[w.ex.indexOf(e)]??target(e)).up).length;
-  summary={...s,sets:ls.length,ton:ls.reduce((a,l)=>a+l.w*(l.sec?0:l.r),0),ups};
+  summary={...s,sets:ls.length,ton:ls.reduce((a,l)=>a+l.w*(l.sec?0:l.r),0),ups,reward:rewardData(s.sid)};
   render();
 }
 function summaryView(){
-  const s=summary;
+  const s=summary; if(s.reward) return rewardView(s);
   return `<div class="rest"><div class="kicker">Тренировка завершена</div><h1>Красава 🔥</h1>
     <div class="stats"><div class="stat"><div class="muted">Подходов</div><b>${s.sets}</b></div>
       <div class="stat"><div class="muted">Минут</div><b>${s.dur}</b></div>
@@ -371,8 +378,9 @@ function progressView(){
   if(!chartEx||!used.includes(chartEx)) chartEx=used[0]??null;
   return `<div class="hero"><h1>Прогресс</h1></div>
   <div class="stats"><div class="stat"><div class="muted">Тренировок</div><b>${sessions.length}</b></div>
-    <div class="stat"><div class="muted">Серия</div><b class="acc">${streak()} нед</b></div>
+    <div class="stat"><div class="muted">Огонёк</div><b class="acc">🔥 ${streakInfo().count}</b></div>
     <div class="stat"><div class="muted">В этом месяце</div><b>${trained.size}</b></div></div>
+  ${levelBlock()}
   <h2>${now.toLocaleDateString("ru-RU",{month:"long",year:"numeric"})}</h2>${cal}
   <h2>Рост по упражнению</h2>
   ${used.length?`<select onchange="chartEx=this.value;render()">${used.map(e=>`<option value="${e}" ${e===chartEx?"selected":""}>${nm(e)}</option>`).join("")}</select>${chart(chartEx)}`
@@ -398,6 +406,7 @@ function chart(ex){
 /* ---------- Гайды ---------- */
 function guidesView(){
   return `<div class="hero"><h1>Гайды</h1><p class="muted">Коротко о том, что важно знать новичку.</p></div>
+  <button class="card guide pick" style="width:100%;text-align:left;color:var(--text);font:inherit" onclick="openInstall()"><b>📲 Как установить приложение на телефон</b></button>
   ${GUIDES.map(g=>`<details class="card guide"><summary>${g.t}</summary><ul>${g.b.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}`;
 }
 

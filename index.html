@@ -91,6 +91,37 @@
   #tour{position:fixed;inset:0;z-index:50} .spot{position:fixed;border-radius:6px;box-shadow:0 0 0 9999px rgba(0,0,0,.78);border:2px solid var(--acc);pointer-events:none;transition:all .25s}
   .tip{position:fixed;left:16px;right:16px;max-width:560px;margin:0 auto;background:var(--card);border:1px solid var(--acc);border-radius:6px;padding:16px}
   .tip h3{margin:4px 0;font:700 20px var(--head);text-transform:uppercase} .tip p{margin:0 0 10px;color:#ddd} .tip .row{align-items:center} .tip .btn{margin:0}
+  .gamebar{display:flex;align-items:center;gap:8px;padding:18px 54px 0 0}
+  .flame{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--text);cursor:pointer;font:700 20px var(--head)}
+  .flame .fi{font-size:20px} .flame.grey .fi,.flame.none .fi,.bigflame.grey,.bigflame.none{filter:grayscale(1) brightness(.8)} .flame.fire b{color:var(--acc)}
+  .flame.grey{border-color:#888;animation:pulse 1.6s infinite} @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(160,160,160,.15)}}
+  .lvl{flex:1;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--text);cursor:pointer;font:700 14px var(--head);text-transform:uppercase}
+  .xpbar{flex:1;display:block;height:6px;background:var(--line);border-radius:3px;overflow:hidden} .xpbar>i{display:block;height:100%;background:var(--acc);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+  .xpbar.big{height:10px;margin:8px 0} .frz{font-size:15px;white-space:nowrap}
+  .sbanner{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);padding:12px;margin:10px 0;font-size:14px;border-radius:4px}
+  .sbanner.grey{border-left-color:#999} .sbanner.ok{border-left-color:var(--ok)} .sbanner.inst{border-left-color:#4da3ff}
+  .wstrip{display:flex;justify-content:space-between;gap:4px;margin:10px 0}
+  .wd{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+  .wd i{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;border:2px solid var(--line);font-size:15px}
+  .wd.plan i{border-color:var(--acc)} .wd.done i{border-color:var(--acc);background:rgba(255,90,31,.15)} .wd.miss i{border-color:#666;color:#888}
+  .wd.today span{color:var(--text);font-weight:700}
+  .bigflame{font-size:72px;text-align:center;line-height:1.1} .flamecard{display:flex;align-items:center;gap:14px} .flamecard .bigflame{font-size:44px}
+  .reward{text-align:center;padding-top:28px} .reward .card,.reward h3{text-align:left}
+  .xpgain{font:700 54px var(--head);color:var(--acc);margin:8px 0}
+  .lvlup{background:var(--acc);color:#fff;font:700 18px var(--head);text-transform:uppercase;padding:12px;border-radius:4px;margin:10px 0}
+  .lvlcard .row{justify-content:space-between;align-items:baseline} .lvlcard .row>*{flex:none}
+  .card.pr{border-color:#ffb648}
+  .pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1) both} @keyframes pop{from{transform:scale(.6);opacity:0}}
+  .achs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .ach{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:2px;opacity:.45}
+  .ach.on{opacity:1;border-color:var(--acc)} .ach span{font-size:26px} .ach b{font-size:12px;line-height:1.2} .ach small{font-size:10px;color:var(--muted);line-height:1.2}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+  #toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));max-width:560px;margin:0 auto;background:#1d1d1d;border:1px solid #ffb648;border-radius:6px;padding:12px 14px;z-index:70;transform:translateY(-150%);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+  #toast.show{transform:none}
+  .recov .mmap{max-width:220px} .tips{display:flex;flex-direction:column;gap:10px;margin-top:6px} .tip1{display:flex;gap:10px} .tip1>span{font-size:20px}
+  .wdp .opt{flex:1;padding:10px 0;text-align:center;min-width:0}
+  .isteps{display:flex;flex-direction:column;gap:10px;margin:14px 0} .istep{display:flex;gap:12px;align-items:flex-start}
+  .istep>b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;font-family:var(--head)}
   .chart{width:100%} .chart text{fill:var(--muted);font-size:10px} .chart text.hi{fill:var(--text);font-size:13px;font-weight:600}
 </style>
 </head>
@@ -105,11 +136,13 @@
 </nav>
 <dialog id="dlg"></dialog>
 <div id="tour" hidden></div>
+<div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="extra.js"></script>
 <script src="app.js"></script>
+<script src="gamify.js"></script>
 <script src="auth.js"></script>
 </body>
 </html>

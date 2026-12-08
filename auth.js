@@ -21,13 +21,15 @@ let saved=null, step=0;
 function demoData(){
   const d=n=>{const t=new Date();t.setDate(t.getDate()-n);return t};
   const L=[],S=[];
-  [[16,35],[9,37.5],[2,40]].forEach(([ago,w],k)=>{const t=d(ago),sid="demo"+k;
+  const ago=[];for(let n=21;n>=1;n--) if([1,3,5].includes(d(n).getDay())) ago.push(n);   // пн/ср/пт за 3 недели
+  ago.forEach((n,k)=>{const t=d(n),w=32.5+Math.floor(k/2)*2.5,sid="demo"+k;t.setHours(18,30,0,0);
     S.push({sid,ts:+t,date:t.toLocaleDateString("ru-RU"),day:"Фулбади A",dayIdx:0,prog:"fb3",dur:52});
     ["squat","bench","pulldown","ohp"].forEach(ex=>[0,1,2].forEach(()=>L.push({ex,w:ex==="bench"?w:w-10,r:12,sec:false,date:t.toLocaleDateString("ru-RU"),ts:+t,sid})))});
-  return {profile:{level:"new",days:3,split:"fb3",goal:"mass",injury:false,swaps:{}},logs:L,sessions:S};
+  return {profile:{level:"new",days:3,split:"fb3",goal:"mass",injury:false,swaps:{},wdHist:[{from:0,wd:[1,3,5]}]},logs:L,sessions:S};
 }
 const TOUR=[
-  {tab:"today",sel:".hero",t:"Твой день",b:"Приложение само знает, какая тренировка сегодня, и показывает серию недель без пропусков."},
+  {tab:"today",sel:".gamebar",t:"Огонёк и уровни",b:"Тренируйся по своему расписанию — огонёк горит, опыт капает, уровень растёт. Пропустишь свой день — огонёк посереет, и приложение начнёт тебя искать 😄"},
+  {tab:"today",sel:".wstrip",t:"Твоя неделя",b:"Дни тренировок по плану и где ты уже отметился. В дни отдыха приложение подскажет, как восстановиться."},
   {tab:"today",sel:".list",t:"План на сегодня",b:"Все упражнения с подходами и повторами. Под каждым — что ты делал в прошлый раз."},
   {tab:"workout",sel:".card",t:"Тренер в кармане",b:"Во время тренировки приложение ведёт подход за подходом и подсказывает, когда пора добавить вес."},
   {tab:"workout",sel:".links",t:"Техника и замена",b:"Забыл технику — открой фото и подсказки. Тренажёр занят — замени на похожее упражнение. После подхода включится таймер отдыха."},
@@ -122,6 +124,7 @@ async function onSignedIn(user){
 function accountView(){
   return `<div class="hero"><div class="kicker">Аккаунт</div><h1>${esc(ACCT.name||"Профиль")}</h1><p class="muted">${esc(ACCT.email)}</p></div>
     <div class="card small">☁️ ${syncState||"Прогресс сохраняется в облако автоматически."}</div>
+    ${isStandalone()?"":`<button class="btn ghost" onclick="openInstall()">📲 Установить на телефон</button>`}
     <button class="btn ghost" onclick="sync(true)">Синхронизировать сейчас</button>
     <button class="btn ghost" onclick="logout()">Выйти</button>
     <h2>Опасная зона</h2>
