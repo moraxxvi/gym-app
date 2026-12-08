@@ -157,7 +157,80 @@ const EX = {
     err:["Толкаешься задней ногой","Колено внутрь"]},
   plank:{n:"Планка",m:"Пресс, корпус",
     cues:["Локти под плечами","Тело — прямая линия от головы до пяток","Напряги пресс и ягодицы","Дыши ровно"],
-    err:["Таз провисает","Попа задрана вверх"]}
+    err:["Таз провисает","Попа задрана вверх"]},
+  /* ---- Дома и на турниках: свой вес и гантели ---- */
+  bwsquat:{n:"Приседания без веса",m:"Ноги, ягодицы",
+    cues:["Стопы чуть шире плеч, носки слегка наружу","Садись назад и вниз, будто на стул","Колени идут по направлению носков","Вставай, давя всей стопой"],
+    err:["Колени заваливаются внутрь","Пятки отрываются от пола","Спина круглится внизу"]},
+  bwlunge:{n:"Выпады шагами",m:"Ноги, ягодицы",
+    cues:["Широкий шаг вперёд, корпус ровно","Опускайся вертикально вниз","Заднее колено почти касается пола","Толкнись передней пяткой и шагни дальше"],
+    err:["Переднее колено уходит внутрь","Слишком короткий шаг"]},
+  splitsq:{n:"Сплит-присед",m:"Ноги, ягодицы",
+    cues:["Встань в широкий шаг, ноги не двигаются весь подход","Опускайся строго вниз, вес на передней ноге","Заднее колено почти касается пола","Сделай все повторы на одну ногу, потом на другую"],
+    err:["Корпус падает вперёд","Переднее колено уходит внутрь"]},
+  incpush:{n:"Отжимания от опоры (стол, диван)",m:"Грудь, трицепс",
+    cues:["Руки на краю опоры чуть шире плеч","Тело — прямая линия","Опускайся грудью к краю","Чем выше опора, тем легче — начни с неё, если от пола пока тяжело"],
+    err:["Таз провисает","Локти разведены в стороны под 90°"]},
+  dpush:{n:"Отжимания узким хватом",m:"Трицепс, грудь",
+    cues:["Ладони под грудью, почти рядом","Локти идут вдоль тела","Опускайся медленно, вверх — мощно","Тяжело? Делай с колен"],
+    err:["Локти расходятся в стороны","Таз провисает"]},
+  feetpush:{n:"Отжимания с ногами на опоре",m:"Верх груди, плечи",
+    cues:["Ноги на стуле или скамье","Руки чуть шире плеч","Тело прямое, пресс напряжён","Опускайся до лёгкого касания пола грудью"],
+    err:["Попа задрана вверх","Голова тянется вниз"]},
+  benchdip:{n:"Обратные отжимания от стула",m:"Трицепс",
+    cues:["Ладони на краю стула или скамьи за спиной","Спина близко к опоре","Опускайся, пока плечо не станет параллельно полу","Хочешь легче — согни ноги"],
+    err:["Опускаешься слишком низко — болят плечи","Плечи поднимаются к ушам"]},
+  invrow:{n:"Австралийские подтягивания",m:"Спина, бицепс",
+    cues:["Низкая перекладина на уровне пояса (дома — крепкий стол)","Тело прямое, пятки на полу","Тяни грудь к перекладине, своди лопатки","Чем ниже тело к полу, тем тяжелее"],
+    err:["Таз провисает","Тянешься подбородком вместо груди"]},
+  bwbridge:{n:"Ягодичный мост на полу",m:"Ягодицы",
+    cues:["Лёжа на спине, стопы близко к тазу","Поднимай таз, сжимая ягодицы","Вверху задержись на секунду","Для нагрузки положи на таз гантель или рюкзак"],
+    err:["Прогиб в пояснице вместо работы ягодиц","Толкаешься носками"]},
+  slbridge:{n:"Ягодичный мост на одной ноге",m:"Ягодицы, задняя поверхность бедра",
+    cues:["Одна нога на полу, вторая вытянута вверх или вперёд","Поднимай таз опорной ногой","Таз не перекашивается","Сделай все повторы на одну ногу, потом на другую"],
+    err:["Таз заваливается в сторону","Работаешь поясницей"]},
+  kickback:{n:"Отведение ноги назад",m:"Ягодицы",
+    cues:["На четвереньках, руки под плечами","Отводи согнутую ногу назад и вверх","Вверху сожми ягодицу","Поясница не прогибается"],
+    err:["Прогиб в пояснице","Махи рывком"]},
+  superman:{n:"Супермен",m:"Поясница, ягодицы",
+    cues:["Лёжа на животе, руки вперёд","Одновременно приподними руки и ноги","Задержись на 1–2 секунды","Взгляд в пол, шея ровная"],
+    err:["Задираешь голову","Рывки"]},
+  revcrunch:{n:"Обратные скручивания",m:"Пресс",
+    cues:["Лёжа на спине, ноги согнуты","Подтягивай колени к груди, отрывая таз","Опускай медленно","Руки вдоль тела"],
+    err:["Раскачиваешься","Ноги падают вниз"]},
+  deadbug:{n:"Мёртвый жук",m:"Пресс, корпус",
+    cues:["Лёжа на спине, руки вверх, ноги согнуты под 90°","Поясница прижата к полу","Опускай противоположные руку и ногу","Вернись и смени сторону"],
+    err:["Поясница отрывается от пола","Спешишь"]},
+  climber:{n:"Скалолаз",m:"Пресс, выносливость",
+    cues:["Упор лёжа, руки под плечами","По очереди подтягивай колени к груди","Таз не задирай","Дыши ровно"],
+    err:["Попа вверх","Руки уходят вперёд"]},
+  jumpsq:{n:"Приседания с выпрыгиванием",m:"Ноги, ягодицы",
+    cues:["Присед до параллели","Мощно выпрыгни вверх","Приземляйся мягко, на всю стопу","Сразу уходи в следующий присед"],
+    err:["Жёсткое приземление на прямые ноги","Колени внутрь"]},
+  scappull:{n:"Подтягивания лопатками",m:"Спина",
+    cues:["Вис на турнике, руки прямые","Опусти плечи вниз, сведи лопатки — тело чуть поднимется","Руки не сгибай","Первый шаг к подтягиваниям"],
+    err:["Сгибаешь руки","Раскачиваешься"]},
+  barraise:{n:"Подъём коленей на брусьях",m:"Пресс",
+    cues:["Упор на брусьях, плечи опущены","Подтягивай колени к груди","Опускай медленно","Не раскачивайся"],
+    err:["Плечи поднимаются к ушам","Рывки ногами"]},
+  dbcalf:{n:"Подъём на носки",m:"Икры",
+    cues:["Носки на ступеньке, пятки свисают","Поднимись максимально высоко","Опусти пятки ниже ступеньки","Можно держать гантели"],
+    err:["Быстро и коротко","Сгибаешь колени"]},
+  floorpress:{n:"Жим гантелей лёжа на полу",m:"Грудь, трицепс",
+    cues:["Лёжа на полу, колени согнуты","Гантели над грудью","Опускай, пока локти не коснутся пола","Выжимай вверх, не стукая гантели"],
+    err:["Бросаешь локти на пол","Запястья заваливаются назад"]},
+  sldl:{n:"Румынская тяга с гантелями",m:"Задняя поверхность бедра, ягодицы",
+    cues:["Колени чуть согнуты","Отводи таз назад, гантели скользят по ногам","Спина ровная","Вставай, сжимая ягодицы"],
+    err:["Круглая спина","Превращаешь в присед"]},
+  dbext:{n:"Французский жим гантели стоя",m:"Трицепс",
+    cues:["Гантель двумя руками над головой","Локти смотрят вперёд и не расходятся","Опускай за голову","Разгибай до конца"],
+    err:["Локти разъезжаются","Прогиб в пояснице"]},
+  rearraise:{n:"Разведения гантелей в наклоне",m:"Задняя дельта",
+    cues:["Наклонись вперёд, спина ровная","Руки чуть согнуты","Разводи гантели в стороны","Своди лопатки, без рывков"],
+    err:["Слишком тяжёлые гантели — рывки","Круглая спина"]},
+  plie:{n:"Плие-присед с гантелью",m:"Ноги, ягодицы",
+    cues:["Широкая стойка, носки наружу","Гантель вертикально в руках","Садись вниз, колени — по носкам","Вставай, сжимая ягодицы"],
+    err:["Колени внутрь","Наклоняешь корпус вперёд"]}
 };
 
 /* ===== Шаблоны программ (проверенные классические схемы) ===== */
@@ -200,9 +273,100 @@ const PROGRAMS = {
   6:[{id:"ppl6",t:"Тяни / Толкай / Ноги × 2",about:"Для опытных: каждая мышца 2 раза в неделю.",d:["push","pull","legs","push2","pull2","legs2"]},
      {id:"glute6",t:"Акцент на ноги и ягодицы",about:"Для опытных: низ и верх по очереди, ягодицы 3 раза в неделю.",d:["glA","upLight","glB","upB","glFullA","upLight"]}]
 };
-const SETS = {strength:"4 × 5–6",mass:"3 × 8–12",tone:"3 × 12–15"};
+const SETS = {strength:"4 × 5–6",mass:"3 × 8–12",tone:"3 × 12–15",lose:"3 × 12–15"};
 // Изоляция и пресс — всегда в лёгком режиме, даже при цели «сила»
 const ISO = {seatcalf:"3 × 12–20",butterfly:"3 × 10–15",straightpd:"3 × 10–15",shrug:"3 × 10–15",reverfly:"3 × 12–15",
   bbcurl:"3 × 8–12",preacher:"3 × 10–12",skull:"3 × 10–12",ohext:"3 × 10–12",cablecrunch:"3 × 10–15",crunch:"3 × 15–20",
   sideplank:"3 × 20–40 с",abduct:"3 × 12–20",hyper:"3 × 12–15",pushup:"3 × 8–15",plank:"3 × 30–45 с",kneeraise:"3 × 10–15",calf:"3 × 12–20",latraise:"3 × 12–15",facepull:"3 × 12–15",fly:"3 × 10–15",curl:"3 × 10–12",hammer:"3 × 10–12",pushdown:"3 × 10–12",legcurl:"3 × 10–15",legext:"3 × 10–15"};
-const progOf = p => PROGRAMS[p.days].find(x=>x.id===p.split) ?? PROGRAMS[p.days][0];
+// Свой вес: повторы всегда «по самочувствию», а не силовые 5–6
+Object.assign(ISO,{bwsquat:"3 × 15–20",bwlunge:"3 × 10–12",splitsq:"3 × 10–12",incpush:"3 × 8–15",dpush:"3 × 6–12",feetpush:"3 × 6–12",
+  benchdip:"3 × 10–15",invrow:"3 × 8–12",bwbridge:"3 × 15–20",slbridge:"3 × 10–15",kickback:"3 × 15–20",superman:"3 × 12–15",
+  revcrunch:"3 × 12–15",deadbug:"3 × 10–12",climber:"3 × 30–40 с",jumpsq:"3 × 10–15",scappull:"3 × 8–12",barraise:"3 × 10–15",
+  dbcalf:"3 × 15–20",rearraise:"3 × 12–15",dbext:"3 × 10–12"});
+
+/* ===== Где тренируешься ===== */
+const PLACES = [["gym","🏋️","В зале","Тренажёры, штанга, гантели"],["homedb","🏠","Дома с гантелями","Гантели и свой вес"],
+  ["home","🛋","Дома без инвентаря","Только свой вес, стул и стол"],["street","🤸","На турниках (воркаут)","Турник, брусья, свой вес"]];
+// Дни для дома и турников (у каждого места свои упражнения)
+const DAYS_AT = {
+  home:{
+    FA:{t:"Всё тело A",ex:["bwsquat","pushup","invrow","bwbridge","benchdip","plank"]},
+    FB:{t:"Всё тело B",ex:["splitsq","incpush","superman","slbridge","dpush","revcrunch"]},
+    FC:{t:"Всё тело C",ex:["bwlunge","feetpush","invrow","kickback","dbcalf","deadbug"]},
+    UP:{t:"Верх тела",ex:["pushup","invrow","feetpush","superman","benchdip","dpush"]},
+    PUSH:{t:"Грудь, плечи, трицепс",ex:["pushup","feetpush","incpush","dpush","benchdip","plank"]},
+    PULL:{t:"Спина и пресс",ex:["invrow","superman","revcrunch","deadbug","sideplank","climber"]},
+    LEGS:{t:"Ноги и ягодицы",ex:["bwsquat","splitsq","bwlunge","slbridge","kickback","dbcalf"]},
+    GA:{t:"Ягодицы + ноги A",ex:["bwbridge","splitsq","kickback","bwsquat","slbridge","deadbug"]},
+    GB:{t:"Ягодицы + ноги B",ex:["slbridge","bwlunge","kickback","jumpsq","bwbridge","plank"]}},
+  homedb:{
+    FA:{t:"Всё тело A",ex:["squat","floorpress","row","ohp","sldl","curl","plank"]},
+    FB:{t:"Всё тело B",ex:["plie","floorpress","invrow","ohp","bwbridge","hammer","deadbug"]},
+    FC:{t:"Всё тело C",ex:["lunge","pushup","row","latraise","sldl","dbext","revcrunch"]},
+    UP:{t:"Верх тела",ex:["floorpress","row","ohp","rearraise","latraise","curl","dbext"]},
+    PUSH:{t:"Грудь, плечи, трицепс",ex:["floorpress","ohp","pushup","latraise","dbext","benchdip"]},
+    PULL:{t:"Спина, бицепс, пресс",ex:["row","invrow","rearraise","curl","hammer","superman","revcrunch"]},
+    LEGS:{t:"Ноги и ягодицы",ex:["squat","sldl","lunge","plie","bwbridge","dbcalf","plank"]},
+    GA:{t:"Ягодицы + ноги A",ex:["bwbridge","squat","sldl","splitsq","kickback","plie"]},
+    GB:{t:"Ягодицы + ноги B",ex:["slbridge","lunge","plie","sldl","kickback","deadbug"]}},
+  street:{
+    FA:{t:"Всё тело A",ex:["pullup","dips","bwsquat","invrow","pushup","kneeraise"]},
+    FB:{t:"Всё тело B",ex:["chinup","feetpush","splitsq","invrow","dips","barraise"]},
+    FC:{t:"Всё тело C",ex:["pullup","pushup","bwlunge","scappull","dpush","plank"]},
+    UP:{t:"Верх тела",ex:["pullup","dips","invrow","pushup","chinup","dpush"]},
+    PUSH:{t:"Брусья и отжимания",ex:["dips","pushup","feetpush","dpush","barraise"]},
+    PULL:{t:"Турник: спина и пресс",ex:["pullup","chinup","invrow","scappull","kneeraise"]},
+    LEGS:{t:"Ноги и ягодицы",ex:["bwsquat","jumpsq","splitsq","bwlunge","slbridge","dbcalf"]},
+    GA:{t:"Ягодицы + ноги A",ex:["bwbridge","splitsq","bwsquat","kickback","slbridge","barraise"]},
+    GB:{t:"Ягодицы + ноги B",ex:["slbridge","bwlunge","jumpsq","kickback","bwbridge","kneeraise"]}}
+};
+// Схемы для дома и турников: [id, название, описание, дни]
+const PLAN_AT = {
+  2:[["fb2","Всё тело A / B","Всё тело за тренировку. Лучшее для старта.",["FA","FB"]],
+     ["glute2","Акцент на ноги и ягодицы","Каждую тренировку начинаешь с ягодиц и ног.",["GA","FA"]]],
+  3:[["fb3","Всё тело A / B / C","Классика: всё тело 3 раза в неделю.",["FA","FB","FC"]],
+     ["ppl3","Толкай / Тяни / Ноги","Каждая группа раз в неделю, тренировки объёмнее.",["PUSH","PULL","LEGS"]],
+     ["glute3","Акцент на ноги и ягодицы","Два дня низа с упором на ягодицы и один день верха.",["GA","UP","GB"]]],
+  4:[["mix4","Толкай / Тяни / Ноги / Всё тело","Каждая группа — свой день, плюс день на всё тело.",["PUSH","PULL","LEGS","FA"]],
+     ["glute4","Акцент на ноги и ягодицы","Низ и верх по очереди, в днях низа упор на ягодицы.",["GA","UP","GB","FB"]]],
+  5:[["mix5","Толкай / Тяни / Ноги + всё тело × 2","Много объёма, но мышцы успевают восстановиться.",["PUSH","PULL","LEGS","FA","FB"]],
+     ["glute5","Акцент на ноги и ягодицы","Два дня ягодиц, плюс верх, спина и всё тело.",["GA","UP","GB","PULL","FB"]]],
+  6:[["mix6","Толкай / Тяни / Ноги + всё тело × 3","Для опытных: каждая мышца 2 раза в неделю.",["PUSH","PULL","LEGS","FA","FB","FC"]],
+     ["glute6","Акцент на ноги и ягодицы","Для опытных: ягодицы и ноги 3 раза в неделю.",["GA","PUSH","GB","PULL","LEGS","UP"]]]
+};
+const PROGS_AT = {gym:PROGRAMS};
+for(const pl in DAYS_AT){
+  for(const k in DAYS_AT[pl]) DAYS[pl+"_"+k]=DAYS_AT[pl][k];
+  PROGS_AT[pl]={};
+  for(const d in PLAN_AT) PROGS_AT[pl][d]=PLAN_AT[d].map(([id,t,about,ds])=>({id:pl+"_"+id,t,about,d:ds.map(k=>pl+"_"+k)}));
+}
+const progsFor = (place,days) => (PROGS_AT[place]??PROGRAMS)[days];
+const progOf = p => {const L=progsFor(p.place,p.days); return L.find(x=>x.id===p.split) ?? L[0]};
+
+/* ===== Длинная тренировка (90 мин): +2 упражнения в день ===== */
+const PLUS = {
+  fullA:["calf","facepull"],fullB:["hammer","hyper"],fullC:["latraise","calf"],upA:["facepull","hammer"],lowA:["hipthrust","seatcalf"],
+  upB:["latraise","pushdown"],lowB:["legext","cablecrunch"],push:["dips","cablecrunch"],pull:["reverfly","preacher"],legs:["hipthrust","seatcalf"],
+  push2:["fly","ohext"],pull2:["straightpd","bbcurl"],legs2:["legext","calf"],chest:["fly","skull"],back:["chinup","facepull"],
+  shoulders:["arnold","shrug"],arms:["curl","cablecrunch"],glA:["legcurl","calf"],glB:["hipthrust","kneeraise"],upLight:["facepull","hammer"],
+  glFullA:["latraise","calf"],glFullB:["abduct","curl"],
+  home_FA:["superman","climber"],home_FB:["bwlunge","sideplank"],home_FC:["benchdip","plank"],home_UP:["incpush","plank"],
+  home_PUSH:["climber","sideplank"],home_PULL:["plank","bwbridge"],home_LEGS:["bwbridge","jumpsq"],home_GA:["bwlunge","plank"],home_GB:["splitsq","sideplank"],
+  homedb_FA:["latraise","dbcalf"],homedb_FB:["rearraise","curl"],homedb_FC:["hammer","dbcalf"],homedb_UP:["pushup","hammer"],
+  homedb_PUSH:["dpush","plank"],homedb_PULL:["sldl","deadbug"],homedb_LEGS:["slbridge","kickback"],homedb_GA:["dbcalf","plank"],homedb_GB:["bwbridge","sideplank"],
+  street_FA:["dpush","plank"],street_FB:["scappull","jumpsq"],street_FC:["barraise","slbridge"],street_UP:["scappull","barraise"],
+  street_PUSH:["incpush","plank"],street_PULL:["superman","barraise"],street_LEGS:["bwbridge","climber"],street_GA:["jumpsq","plank"],street_GB:["splitsq","barraise"]
+};
+const TIMES = [[45,"⚡","45 минут","Коротко и по делу: 5 упражнений"],[60,"⏱","Около часа","Обычная тренировка: 6–7 упражнений"],[90,"🔋","Полтора часа","Больше объёма: +2 упражнения и +1 подход в базовых"]];
+
+/* ===== Что болит: какие упражнения туда грузят и чем заменить (первое подходящее) ===== */
+const PAIN_AREAS = [["back","Спина (поясница)"],["knees","Колени"],["shoulders","Плечи"]];
+const PAIN = {
+  back:{deadlift:["hipthrust","glute","bwbridge"],rdl:["legcurl","hipthrust","slbridge"],bbrow:["seatedrow","row"],tbar:["seatedrow","row"],
+    bbsquat:["legpress","squat"],smithsquat:["legpress","squat"],hyper:["glute","bwbridge"],sldl:["slbridge","bwbridge"],superman:["deadbug","plank"]},
+  knees:{bbsquat:["legpress","glute"],smithsquat:["legpress","glute"],hack:["legpress","hipthrust"],lunge:["glute","bwbridge","slbridge","sldl"],
+    bulgarian:["hipthrust","glute","legcurl"],legext:["legcurl","glute"],stepup:["glute","hipthrust"],jumpsq:["bwbridge","slbridge","plank"],
+    bwlunge:["slbridge","bwbridge","kickback","sldl"],splitsq:["bwbridge","slbridge","kickback","sldl"]},
+  shoulders:{ohp:["latraise","rearraise"],arnold:["latraise","rearraise"],dips:["pushdown","pushup","dpush"],bench:["dbbench","chestpress"],
+    inclinebb:["incline","dbbench"],skull:["pushdown","dpush"],ohext:["pushdown","dpush"],benchdip:["dpush","pushup"],dbext:["dpush","pushup"]}
+};

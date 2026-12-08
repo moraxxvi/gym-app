@@ -157,7 +157,7 @@ const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&
 function wdPicker(sel,onTap){
   return `<div class="opts wdp">${DOW_ORDER.map(d=>`<button class="opt ${sel.includes(d)?"on":""}" onclick="${onTap}(${d})">${DOW[d]}</button>`).join("")}</div>`;
 }
-function toggleDraftWd(d){const w=new Set(draft.wdays);w.has(d)?w.delete(d):w.add(d);draft.wdays=[...w];render()}
+function toggleDraftWd(d){const w=new Set(draft.wdays);w.has(d)?w.delete(d):w.add(d);draft.wdays=[...w];saveDraft();render()}
 function togglePlanWd(d){const w=new Set(wdaysNow());w.has(d)?w.delete(d):w.add(d);if(!w.size)return alert("Нужен хотя бы один день");setWdays([...w]);render()}
 
 /* ---------- Рекорд прямо во время тренировки ---------- */

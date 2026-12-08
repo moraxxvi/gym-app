@@ -36,6 +36,20 @@ const ALT = {
   sideplank:["plank"], abduct:["glute"], hyper:["rdl","glute"], stepup:["lunge","bulgarian"]
 };
 ALT.calf=["seatcalf"]; ALT.pullup.push("chinup"); ALT.fly.unshift("butterfly"); ALT.squat.push("hack","smithsquat");
+// Дома и на турниках
+Object.assign(MG,{bwsquat:["quads","glutes"],bwlunge:["quads","glutes"],splitsq:["quads","glutes"],incpush:["chest","triceps"],
+  dpush:["triceps","chest"],feetpush:["chest","shoulders","triceps"],benchdip:["triceps"],invrow:["back","biceps","reardelt"],
+  bwbridge:["glutes","hams"],slbridge:["glutes","hams"],kickback:["glutes"],superman:["back","glutes"],revcrunch:["abs"],deadbug:["abs"],
+  climber:["abs"],jumpsq:["quads","glutes"],scappull:["back"],barraise:["abs"],dbcalf:["calves"],floorpress:["chest","triceps"],
+  sldl:["hams","glutes","back"],dbext:["triceps"],rearraise:["reardelt"],plie:["quads","glutes"]});
+Object.assign(ALT,{bwsquat:["splitsq","bwlunge","squat"],bwlunge:["splitsq","bwsquat","lunge"],splitsq:["bwlunge","bulgarian"],
+  incpush:["pushup","dbbench"],dpush:["benchdip","pushdown"],feetpush:["pushup","incline"],benchdip:["dpush","dips","pushdown"],
+  invrow:["row","seatedrow","pullup"],bwbridge:["slbridge","glute","hipthrust"],slbridge:["bwbridge","glute"],kickback:["bwbridge","abduct"],
+  superman:["hyper","deadbug"],revcrunch:["kneeraise","crunch"],deadbug:["plank","revcrunch"],climber:["plank","revcrunch"],
+  jumpsq:["bwsquat","squat"],scappull:["invrow","pulldown"],barraise:["kneeraise","revcrunch"],dbcalf:["calf","seatcalf"],
+  floorpress:["dbbench","pushup"],sldl:["rdl","slbridge"],dbext:["ohext","benchdip"],rearraise:["reverfly","facepull"],plie:["squat","bwsquat"]});
+ALT.pullup.push("invrow","scappull"); ALT.chinup.push("invrow"); ALT.dips.push("benchdip"); ALT.pushup.unshift("incpush","dpush");
+ALT.row.push("invrow"); ALT.ohp.push("rearraise"); ALT.rdl.push("sldl"); ALT.glute.unshift("bwbridge"); ALT.plank.push("deadbug");
 
 /* Фильтр в библиотеке */
 const GROUPS = {
@@ -45,6 +59,20 @@ const GROUPS = {
 
 /* Гайды для новичка */
 const GUIDES = [
+  {t:"Тренируюсь, но не расту", b:[
+    "Самая частая причина — одни и те же веса месяцами. Мышцам нужна новая нагрузка: +1 повтор или +вес каждую неделю-две. Записывай подходы — приложение подскажет, когда прибавлять.",
+    "Подходы «для галочки» не работают. Последние 1–2 повтора должны даваться тяжело (но с чистой техникой).",
+    "Сон 7–9 часов. Мышцы растут, пока ты отдыхаешь, а не в зале.",
+    "Белок: примерно 1,6 г на кг веса в день. И еды в целом должно хватать — на дефиците мышцы почти не растут.",
+    "Держи одну программу 8–12 недель. Если каждую неделю всё менять, тело не успевает привыкнуть и прогрессировать.",
+    "Каждую мышцу лучше тренировать 2 раза в неделю, а не один.",
+    "Устал и веса падают несколько тренировок подряд — сделай лёгкую неделю (веса ~60%), потом продолжай."]},
+  {t:"Тренировки дома и на турниках", b:[
+    "Свой вес — полноценная нагрузка. Становится легко? Делай медленнее (3 секунды вниз), добавляй повторы или усложняй вариант.",
+    "Отжимания: от стола → от пола → ноги на опоре → узкие. Подтягивания: вис на лопатках → австралийские → обычные.",
+    "Не подтягиваешься пока? Делай подтягивания лопатками и австралийские — через несколько недель получится первое настоящее.",
+    "Дома для спины подойдёт крепкий стол: ложишься под край и подтягиваешь грудь к нему. Проверь, что стол не опрокинется.",
+    "Гантели (даже разборные) сильно расширяют выбор упражнений — если появятся, пройди анкету заново и выбери «Дома с гантелями»."]},
   {t:"Девушкам: с чего начать", b:[
     "Не бойся весов. «Перекачаться» случайно невозможно — тестостерона у девушек в 10–20 раз меньше. Веса делают тело подтянутым, а не огромным.",
     "Основа — ноги и ягодицы: ягодичный мост, присед, румынская тяга, выпады. Плюс спина и плечи — для осанки.",

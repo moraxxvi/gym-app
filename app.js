@@ -23,28 +23,53 @@ const img=(id,n=0)=>EX[id]?`img/${id}-${n}.jpg`:"icon.svg";
 const nm=id=>esc(X(id).n);
 
 /* ================= Цели (подходы × повторы) ================= */
-const baseSets=()=>profile?.level==="new"?SETS.mass:SETS[profile?.goal??"mass"];
+const baseSets=()=>{const g=profile?.goal??"mass"; return profile?.level==="new"&&(g==="mass"||g==="strength")?SETS.mass:SETS[g]??SETS.mass};
 const tstr=t=>`${t.sets} × ${t.lo===t.hi?t.lo:t.lo+"–"+t.hi}${t.sec?" с":""}`;
 function target(ex){
   const s=ISO[ex]??baseSets(), m=s.match(/(\d+)\s*×\s*(\d+)(?:–(\d+))?/);
   const t={sets:+m[1],lo:+m[2],hi:+(m[3]??m[2]),sec:s.includes(" с")}; t.s=tstr(t); return t;
 }
 const mkT=c=>{const t={sets:+c.sets,lo:+c.lo,hi:+c.hi,sec:!!c.sec};t.s=tstr(t);return t};
-const restSec=(ex,t)=>Math.max(15,Math.round(((ISO[ex]||t.sec)?60:(profile.goal==="strength"&&profile.level!=="new"?150:90))*restMul()/15)*15);   // с учётом своего темпа
+const restSec=(ex,t)=>Math.max(15,Math.round(((ISO[ex]||t.sec)?60:(profile.goal==="strength"&&profile.level!=="new"?150:profile.goal==="lose"?75:90))*restMul()/15)*15);   // с учётом своего темпа
 
 /* ================= Текущая программа ================= */
 const progKey=()=>profile.custom&&myProgs[profile.custom]?profile.custom:profile.split;
 function curProg(){
   const c=profile.custom&&myProgs[profile.custom];
   if(c) return {custom:true,t:c.name,about:"Твоя программа",days:c.days.map(d=>({t:d.t,ex:d.ex.map(e=>e.id),tg:d.ex.map(mkT)}))};
-  const p=progOf(profile);
-  return {t:p.t,about:p.about,days:p.d.map(id=>({t:DAYS[id].t,ex:[...DAYS[id].ex],tg:DAYS[id].ex.map(target)}))};
+  const p=progOf(profile), tm=profile.time??60;
+  return {t:p.t,about:p.about,days:p.d.map(id=>{const ex=fitTime(DAYS[id].ex,id,tm);
+    return {t:DAYS[id].t,ex,tg:ex.map((e,j)=>{const t=target(e);if(tm>=90&&j<2&&!ISO[e]){t.sets++;t.s=tstr(t)}return t})}})};
 }
+/* Длина тренировки: 45 мин — первые 5 (база идёт первой), 90 мин — +2 упражнения дня */
+function fitTime(ex,id,tm){
+  if(tm<=45) return ex.slice(0,5);
+  if(tm>=90) return [...ex,...(PLUS[id]??[]).filter(e=>!ex.includes(e))];
+  return [...ex];
+}
+/* Что болит → какие упражнения дня заменить. Ничего не меняем молча: всё видно в анкете и в плане */
+const atPlace=pl=>{const S=new Set();for(const k in DAYS_AT[pl]??{}) DAYS_AT[pl][k].ex.forEach(e=>S.add(e));
+  for(const k in PLUS) if(k.startsWith(pl+"_")) PLUS[k].forEach(e=>S.add(e));return S};
+function painMap(ex,pr=profile){
+  const out={}, off=new Set(pr.painOff??[]), pl=pr.place??"gym", ok=pl==="gym"?null:atPlace(pl), areas=pr.pain??[];
+  const risky=e=>areas.some(a=>PAIN[a][e]);
+  for(const a of areas) for(const e of ex){
+    if(out[e]||off.has(e)||!PAIN[a][e]) continue;
+    const used=new Set([...ex,...Object.values(out).map(x=>x.to)]);
+    const to=PAIN[a][e].find(o=>!used.has(o)&&(!ok||ok.has(o))&&!risky(o));
+    out[e]={to:to??null,a};            // нет безопасной замены — не прячем, а помечаем
+  }
+  return out;
+}
+const PAIN_WHY={back:"спину",knees:"колени",shoulders:"плечи"};
 const slotKey=(di,ei)=>progKey()+"|"+di+"|"+ei;
 function days(){   // дни с учётом замен «тренажёр занят»
   const p=curProg(), sw=profile.swaps??{};
-  return p.days.map((d,di)=>{const ex=d.ex.map((e,ei)=>sw[slotKey(di,ei)]??e);
-    return {...d,orig:d.ex,ex,tg:ex.map((e,ei)=>p.custom||e===d.ex[ei]?d.tg[ei]:target(e))}});
+  return p.days.map((d,di)=>{const pm=p.custom?{}:painMap(d.ex), base=d.ex.map(e=>pm[e]?.to??e);
+    const ex=base.map((e,ei)=>sw[slotKey(di,ei)]??e);
+    const long=!p.custom&&(profile.time??60)>=90;    // 90 мин: +1 подход в первых двух базовых, даже после замены
+    return {...d,orig:base,raw:d.ex,pain:pm,ex,tg:ex.map((e,ei)=>{if(p.custom||e===d.ex[ei]) return d.tg[ei];
+      const t=target(e); if(long&&ei<2&&!ISO[e]){t.sets++;t.s=tstr(t)} return t})}});
 }
 function nextDayIdx(){
   const d=days(), last=[...sessions].reverse().find(s=>s.prog===progKey());
@@ -102,34 +127,110 @@ function topBar(){
 const exRow=(e,right,click,sub="")=>`<div class="ex" onclick="${click}"><img src="${img(e)}" alt="" loading="lazy">
   <div class="grow"><div class="name">${nm(e)}</div>${sub}</div><span class="tag">${right}</span></div>`;
 
-/* ---------- Анкета ---------- */
-let draft={sex:null,level:"new",days:3,split:"fb3",goal:"mass",injury:false,wdays:[1,3,5]};
-const recProg=(d,sex)=>(sex==="f"&&PROGRAMS[d].find(p=>p.id.startsWith("glute")))||PROGRAMS[d][0];
+/* ---------- Анкета: по одному вопросу на экран ---------- */
+const DRAFT0={sex:null,goal:null,level:null,place:null,days:3,wdays:[1,3,5],time:null,pain:[],painOff:[],split:null};
+let draft={...DRAFT0,...load("draft",{})}, qStep=+load("qstep",0)||0;      // ответы не теряются, если закрыть посередине
+const saveDraft=()=>{try{localStorage.setItem("draft",JSON.stringify(draft));localStorage.setItem("qstep",qStep)}catch{}};
+const GOALS={mass:"Набрать мышцы",strength:"Стать сильнее",tone:"Подтянуть форму",lose:"Похудеть"};
+const QS=[
+  {k:"sex",q:"Для кого план?",opts:[["f","🙋‍♀️","Для девушки","Упор на ноги и ягодицы + спина и плечи для осанки"],["m","🙋‍♂️","Для парня","Грудь, спина, плечи, руки — и ноги"]]},
+  {k:"goal",q:"Какая у тебя цель?",opts:[["mass","💪",GOALS.mass,"Больше объёма мышц"],["strength","🏋️",GOALS.strength,"Тяжелее веса, меньше повторов"],
+    ["tone","✨",GOALS.tone,"Рельеф и выносливость"],["lose","🔥",GOALS.lose,"Зал сохранит мышцы, а уходить будет жир"]]},
+  {k:"level",q:"Какой у тебя опыт?",opts:[["new","🌱","Только начинаю","Сначала техника на лёгких весах"],["back","🔄","Возвращаюсь после перерыва","Мягкий вход первые 2 недели"],
+    ["stuck","📋","Занимаюсь, хочу новую программу","Свежий план под мои дни"],["plateau","📉","Тренируюсь активно, но не расту","Разберём, что мешает, и включим прогрессию"]]},
+  {k:"place",q:"Где тренируешься?",opts:PLACES},
+  {k:"days",q:"Сколько раз в неделю?"},
+  {k:"time",q:"Сколько времени на тренировку?",opts:TIMES},
+  {k:"pain",q:"Есть что-то, что болит?"},
+  {k:"done",q:"Твой план готов"}
+];
+const recProg=(d=draft)=>{const L=progsFor(d.place??"gym",d.days);return (d.sex==="f"&&L.find(p=>p.id.includes("glute")))||L[0]};
 function quizView(){
-  const q=(key,label,opts)=>`<h2>${label}</h2><div class="opts">${opts.map(([v,t])=>
-    `<button class="opt ${draft[key]===v?"on":""}" onclick="pick('${key}',${typeof v==="string"?`'${v}'`:v})">${t}</button>`).join("")}</div>`;
-  return `<div class="hero"><div class="kicker">Добро пожаловать</div><h1>Собери свой план</h1>
-    <p class="muted">5 вопросов — и у тебя программа как от тренера.</p></div>
-    <button class="btn ghost" onclick="ownStart()">У меня своя программа →</button>
-    ${q("sex","Для кого план?",[["f","Для девушки"],["m","Для парня"]])}
-    ${draft.sex==="f"?`<div class="card small">Упор на ноги и ягодицы + спина и плечи для осанки. Не бойся весов — «перекачаться» случайно невозможно 😉</div>`:draft.sex==="m"?`<div class="card small">Упор на грудь, спину, плечи и руки — и ноги, чтобы не было «курицы на ножках» 😄</div>`:""}
-    ${q("level","Какой у тебя опыт?",[["new","Только начинаю"],["back","Возвращаюсь после перерыва"],["stuck","Застрял, хочу сменить программу"]])}
-    ${q("days","Сколько раз в неделю можешь ходить?",[[2,"2"],[3,"3"],[4,"4"],[5,"5"],[6,"6"]])}
-    ${draft.level==="new"&&draft.days>=5?`<div class="card warn">Новичку обычно хватает 3–4 тренировок: мышцы растут во время отдыха. Но выбор за тобой.</div>`:""}
-    <h2>Какая схема?</h2>${PROGRAMS[draft.days].map(p=>`<div class="card pick ${p.id===draft.split?"sel":""}" onclick="pick('split','${p.id}')">
-      <h3>${p.t}${draft.sex&&p.id===recProg(draft.days,draft.sex).id?` <span class="badge">⭐ Советуем</span>`:""}</h3><div class="muted">${p.about}</div></div>`).join("")}
-    <h2>В какие дни будешь ходить?</h2>${wdPicker(draft.wdays,"toggleDraftWd")}
-    <div class="muted small" style="margin-top:-6px">${draft.wdays.length===draft.days?"По этим дням будет гореть твой огонёк 🔥":`Выбери ${draft.days} ${plural(draft.days,"день","дня","дней")} (сейчас ${draft.wdays.length})`}</div>
-    ${q("goal","Какая цель?",[["mass","Набрать мышцы"],["strength","Стать сильнее"],["tone","Подтянуть форму"]])}
-    ${q("injury","Есть травмы или боли?",[[false,"Нет"],[true,"Да"]])}
-    <div id="qerr" class="err"></div><button class="btn" onclick="makePlan()">Составить план</button>`;
+  const s=QS[qStep], n=QS.length-1;
+  const head=`<div class="qhead">${qStep?`<button class="qback" onclick="qGo(-1)">‹ Назад</button>`:"<span></span>"}<span class="muted small">${qStep<n?`${qStep+1} из ${n}`:"Готово"}</span></div>
+    <div class="qbar"><i style="width:${Math.round((qStep+1)/(n+1)*100)}%"></i></div>`;
+  const body=s.k==="days"?qDays():s.k==="pain"?qPain():s.k==="done"?qDone()
+    :`<div class="qlist">${s.opts.map(([v,ic,t,sub])=>`<button class="qopt ${draft[s.k]===v?"on":""}" onclick="qPick('${s.k}',${typeof v==="string"?`'${v}'`:v})">
+      <span class="qic">${ic}</span><span class="grow"><b>${t}</b>${sub?`<span class="muted small">${sub}</span>`:""}</span></button>`).join("")}</div>`;
+  return `<div class="quiz">${head}${qStep===0?`<div class="kicker">Собери свой план · 1 минута</div>`:""}<h1 class="qq">${s.q}</h1>${body}
+    ${qStep===0?`<button class="btn ghost" onclick="ownStart()">У меня своя программа →</button>`:""}</div>`;
 }
-function pick(k,v){draft[k]=v;if(k==="days")draft.wdays=[...DEF_WDAYS[v]];if(k==="days"||k==="sex")draft.split=recProg(draft.days,draft.sex).id;render()}
+function qGo(d){qStep=Math.max(0,Math.min(QS.length-1,qStep+d));saveDraft();render();window.scrollTo(0,0)}
+let qT=null;
+function qPick(k,v){draft[k]=v;if(k==="place"||k==="sex")draft.split=null;saveDraft();render();clearTimeout(qT);qT=setTimeout(()=>qGo(1),200)}   // выбрал — сразу дальше
+function qSetDays(n){draft.days=n;draft.wdays=[...DEF_WDAYS[n]];draft.split=null;saveDraft();render()}
+function qDays(){
+  const ok=draft.wdays.length===draft.days;
+  return `<div class="qnums">${[2,3,4,5,6].map(n=>`<button class="opt ${draft.days===n?"on":""}" onclick="qSetDays(${n})">${n}</button>`).join("")}</div>
+    ${draft.level==="new"&&draft.days>=5?`<div class="card warn small">Новичку обычно хватает 3–4 тренировок: мышцы растут во время отдыха. Но выбор за тобой.</div>`:""}
+    <h2>В какие дни?</h2>${wdPicker(draft.wdays,"toggleDraftWd")}
+    <div class="muted small" style="margin-top:10px">${ok?"По этим дням будет гореть твой огонёк 🔥":`Выбери ${draft.days} ${plural(draft.days,"день","дня","дней")} (сейчас ${draft.wdays.length})`}</div>
+    <button class="btn" ${ok?"":"disabled"} onclick="qGo(1)">Дальше</button>`;
+}
+function qPain(){
+  const P=draft.pain??[];
+  return `<p class="muted">Уберём упражнения, которые туда грузят, и поставим похожие. На следующем экране покажем, что поменяли — решишь сам.</p>
+    <div class="qlist">${PAIN_AREAS.map(([v,t])=>`<button class="qopt ${P.includes(v)?"on":""}" onclick="qPainArea('${v}')">
+      <span class="qic qchk">${P.includes(v)?"✓":""}</span><b class="grow">${t}</b></button>`).join("")}
+    <button class="qopt ${P.length?"":"on"}" onclick="draft.pain=[];draft.painOff=[];saveDraft();qGo(1)"><span class="qic">👍</span><b class="grow">Ничего не болит</b></button></div>
+    ${P.length?`<button class="btn" onclick="qGo(1)">Дальше</button>`:""}`;
+}
+function qPainArea(a){const P=new Set(draft.pain??[]);P.has(a)?P.delete(a):P.add(a);draft.pain=[...P];saveDraft();render()}
+function qPainOff(e){const S=new Set(draft.painOff??[]);S.has(e)?S.delete(e):S.add(e);draft.painOff=[...S];saveDraft();render()}
+function qDone(){
+  const L=progsFor(draft.place??"gym",draft.days), rec=recProg();
+  if(!L.find(p=>p.id===draft.split)) draft.split=rec.id;
+  const prog=L.find(p=>p.id===draft.split), tm=draft.time??60, place=PLACES.find(x=>x[0]===draft.place)??PLACES[0];
+  const dex=prog.d.map(id=>fitTime(DAYS[id].ex,id,tm)), nEx=Math.round(dex.reduce((a,x)=>a+x.length,0)/dex.length);
+  // замены из-за боли по всей программе (одно упражнение — одна строка)
+  const sw=[], seen=new Set();
+  const keep=[];
+  for(const ex of dex){const pm=painMap(ex,{...draft,painOff:[]});for(const e in pm) if(!seen.has(e)){seen.add(e);(pm[e].to?sw:keep).push([e,pm[e]])}}
+  const off=new Set(draft.painOff??[]), sets=draft.level==="new"&&(draft.goal==="mass"||draft.goal==="strength")?SETS.mass:SETS[draft.goal??"mass"];
+  const notes=[
+    `Цель — ${GOALS[draft.goal??"mass"].toLowerCase()}: в базовых упражнениях <b>${sets}</b>`,
+    tm<=45?"Под 45 минут: по 5 упражнений, только главное":tm>=90?"Под полтора часа: +2 упражнения в день и +1 подход в базовых":"Около часа: 6–7 упражнений",
+    draft.sex==="f"&&prog.id.includes("glute")?"Упор на ноги и ягодицы, плюс спина и плечи для осанки":"",
+    draft.place&&draft.place!=="gym"?`Только то, что можно сделать ${draft.place==="street"?"на турниках и брусьях":draft.place==="homedb"?"дома с гантелями":"дома без инвентаря"}`:"",
+    {new:"Первые 2–4 недели — лёгкие веса, учим технику",back:"Первые 2 недели — на подход меньше и ~60% от прежних весов",
+     plateau:"Включаем прогрессию: приложение подскажет, когда добавлять вес или повторы"}[draft.level]??""
+  ].filter(Boolean);
+  const areas=(draft.pain??[]).map(a=>PAIN_WHY[a]).join(", ");
+  return `<div class="card wcard"><div class="kicker">${place[1]} ${place[2]} · ${draft.days} ${plural(draft.days,"раз","раза","раз")} в неделю · ~${tm} мин</div>
+      <h2 style="margin:6px 0 4px">${esc(prog.t)}</h2><div class="muted small">${esc(prog.about)} ~${nEx} ${plural(nEx,"упражнение","упражнения","упражнений")} в день.</div>
+      <div class="small" style="margin-top:8px">🔥 ${wdText(draft.wdays)}</div></div>
+    <h2>Что мы учли</h2><div class="card qnotes">${notes.map(t=>`<div>✓ ${t}</div>`).join("")}</div>
+    ${draft.pain?.length?`<h2>Бережём ${areas}</h2>
+      ${sw.length?`<p class="muted small">Нажми на строку, если хочешь оставить упражнение как было.</p><div class="qlist">${sw.map(([e,x])=>`<button class="qswap ${off.has(e)?"":"on"}" onclick="qPainOff('${e}')">
+        <span class="qic qchk">${off.has(e)?"":"✓"}</span><span class="grow"><s class="muted">${esc(X(e).n)}</s><br>→ <b>${esc(X(x.to).n)}</b></span></button>`).join("")}</div>`
+        :keep.length?"":`<div class="card small">В этой программе нет упражнений, которые сильно грузят ${areas}. Менять ничего не нужно.</div>`}
+      ${keep.length?`<div class="card small">⚠️ Без хорошей замены: ${keep.map(([e,x])=>`<b>${esc(X(e).n)}</b> (грузит ${PAIN_WHY[x.a]})`).join(", ")}. Делай в комфортной амплитуде без боли или пропусти.</div>`:""}
+      <div class="card warn small">Если болит сильно или дольше пары недель — сначала к врачу. Упражнение вызывает боль — пропусти его.</div>`:""}
+    ${draft.level==="plateau"?`<div class="card"><h3>Почему может не быть роста</h3><div class="small qnotes">
+      <div>• Одни и те же веса месяцами — мышцам нечем удивиться</div><div>• Подходы «для галочки», без усилия в последних повторах</div>
+      <div>• Мало сна (меньше 7 ч) или белка (меньше ~1,6 г на кг)</div><div>• Программа меняется слишком часто — держи одну 8–12 недель</div></div>
+      <div class="muted small" style="margin-top:6px">Подробнее — в «Гайдах»: «Тренируюсь, но не расту».</div></div>`:""}
+    ${draft.goal==="lose"?`<div class="card small">🔥 Худеют на кухне: небольшой дефицит калорий и 7–10 тыс. шагов. Силовые нужны, чтобы уходил жир, а не мышцы.</div>`:""}
+    ${draft.place==="street"&&draft.level==="new"?`<div class="card small">🤸 Не подтягиваешься пока? Открой упражнение и нажми замену: там австралийские подтягивания и вис на лопатках.</div>`:""}
+    <details class="card qother"><summary>Выбрать другую схему</summary>${L.map(p=>`<div class="card pick ${p.id===draft.split?"sel":""}" onclick="draft.split='${p.id}';saveDraft();render()">
+      <h3>${esc(p.t)}${p.id===rec.id?` <span class="badge">⭐ Советуем</span>`:""}</h3><div class="muted small">${esc(p.about)}</div></div>`).join("")}</details>
+    <button class="btn" onclick="makePlan()">Начать</button>`;
+}
 function makePlan(){
-  if(!draft.sex){$("#qerr").textContent="Выбери, для кого план — в самом начале";return}
-  if(draft.wdays.length!==draft.days){$("#qerr").textContent=`Выбери ${draft.days} ${plural(draft.days,"день","дня","дней")} тренировок`;return}
-  const {wdays:wd,...rest}=draft; profile={...rest,swaps:{},wdHist:[{from:0,wd:[...wd].sort()}]};save("profile",profile);tab="today";render()}
-function ownStart(){const {wdays:wd,...rest}=draft;profile={...rest,level:"stuck",swaps:{},wdHist:[{from:0,wd:[...wd].sort()}]};save("profile",profile);newProg()}
+  const {wdays:wd,...rest}=draft;
+  profile={...rest,goal:rest.goal??"mass",level:rest.level??"new",place:rest.place??"gym",time:rest.time??60,swaps:{},wdHist:[{from:0,wd:[...wd].sort()}]};
+  draft={...DRAFT0};qStep=0;try{localStorage.removeItem("draft");localStorage.removeItem("qstep")}catch{}
+  save("profile",profile);tab="today";render();window.scrollTo(0,0)}
+function ownStart(){const {wdays:wd,...rest}=draft;
+  profile={...rest,goal:rest.goal??"mass",level:"stuck",place:rest.place??"gym",time:rest.time??60,split:recProg().id,swaps:{},wdHist:[{from:0,wd:[...wd].sort()}]};
+  draft={...DRAFT0};qStep=0;try{localStorage.removeItem("draft");localStorage.removeItem("qstep")}catch{}
+  save("profile",profile);newProg()}
+function redoQuiz(){
+  if(!confirm("Пройти анкету заново? Дневник и прогресс сохранятся.")) return;
+  const {sex,goal,level,place,time,pain,painOff,days}=profile;     // прошлые ответы подставим — проще поменять одно
+  draft={...DRAFT0,sex,goal,level,place,time:time??null,pain:pain??[],painOff:painOff??[],days:Math.min(6,Math.max(2,days||3)),wdays:[...wdaysNow()]};
+  if(draft.wdays.length!==draft.days) draft.wdays=[...DEF_WDAYS[draft.days]];
+  qStep=0;saveDraft();profile=null;save("profile",null);render()}
 
 /* ---------- Сегодня ---------- */
 function weekKey(d){const t=new Date(d);t.setHours(0,0,0,0);t.setDate(t.getDate()-((t.getDay()+6)%7));return t.getTime()}
@@ -155,7 +256,7 @@ function todayView(){
       `<button class="opt ${j===i?"on":""}" onclick="pickDay=${j};render()">День ${j+1}: ${esc(x.t)}</button>`).join("")}</div></details>`:""}
     <p class="muted small" style="margin:6px 0 0">Перед тренировкой: 5–10 мин кардио + 1–2 лёгких разминочных подхода.</p></div>`;
   const recov=pickDay===null?recoveryCard():"";        // день отдыха: главное — восстановление
-  return `${profile.injury?`<div class="card warn">Раз есть травмы или боли — перед началом покажись врачу. Если упражнение вызывает боль, пропусти его.</div>`:""}
+  return `${profile.injury&&!profile.pain?`<div class="card warn">Раз есть травмы или боли — перед началом покажись врачу. Если упражнение вызывает боль, пропусти его.</div>`:""}
   ${weekStrip()}${streakBanner(streakInfo())}${guestBanner()||installBanner()}
   ${recov?`${recov}<button class="btn ghost" onclick="pickDay=${i};render()">Всё равно потренироваться</button>`:work}`;
 }
@@ -170,16 +271,20 @@ function curView(){
   const p=curProg();
   const tips={new:"Первые 2–4 недели бери лёгкий вес и учи технику.",
     back:"Первые 2 недели делай на 1 подход меньше и бери ~60% от прежних весов. Мышцы вспомнят быстро, связки — медленнее.",
-    stuck:"Записывай каждый подход — приложение подскажет, когда добавлять вес."};
+    stuck:"Записывай каждый подход — приложение подскажет, когда добавлять вес.",
+    plateau:"Главное — прогрессия: каждую неделю-две +1 повтор или +вес. Записывай подходы — приложение подскажет, когда прибавлять. Подробнее — в гайде «Тренируюсь, но не расту»."};
   return `<div class="hero"><div class="kicker">${p.days.length} дн. в неделю${p.custom?" · своя":""}</div><h1>${esc(p.t)}</h1><p class="muted">${esc(p.about)}</p></div>
   <button class="card setrow" onclick="tab='account';render()"><span>🔥 ${wdText(wdaysNow())}</span><span>⏱ Отдых: ${(REST.find(r=>r[0]===(profile.rest??"norm"))??REST[1])[1].toLowerCase()}</span><span class="acc">›</span></button>
-  ${p.custom?"":`<div class="card small">Подходы × повторы: <b class="acc">${baseSets()}</b> в базовых. ${tips[profile.level]}</div>`}
+  ${p.custom?"":`<div class="card small">Подходы × повторы: <b class="acc">${baseSets()}</b> в базовых. ${tips[profile.level]??""}
+    <div class="muted" style="margin-top:6px">📍 ${(PLACES.find(x=>x[0]===(profile.place??"gym"))??PLACES[0])[2]} · ⏱ ~${profile.time??60} мин${profile.pain?.length?` · 🩹 бережём ${profile.pain.map(a=>PAIN_WHY[a]).join(", ")}`:""}</div></div>`}
   ${days().map((d,i)=>`<h2>День ${i+1} — ${esc(d.t)}</h2><div class="list">${d.ex.map((e,j)=>
-    exRow(e,d.tg[j].s,`openEx('${e}',${i},${j})`,e!==d.orig[j]?`<div class="small acc">заменено</div>`:"")).join("")}</div>`).join("")}
+    exRow(e,d.tg[j].s,`openEx('${e}',${i},${j})`,e!==d.orig[j]?`<div class="small acc">заменено</div>`
+      :d.pain?.[d.raw[j]]?.to?`<div class="small acc">🩹 вместо «${esc(X(d.raw[j]).n)}» — бережём ${PAIN_WHY[d.pain[d.raw[j]].a]}</div>`
+      :d.pain?.[d.raw[j]]?`<div class="small" style="color:var(--warn)">⚠️ грузит ${PAIN_WHY[d.pain[d.raw[j]].a]} — делай аккуратно или пропусти</div>`:"")).join("")}</div>`).join("")}
   ${p.custom?`<button class="btn" onclick="editProg('${profile.custom}')">Редактировать программу</button>
     <button class="btn ghost" onclick="useProg(null)">Вернуться к программе из анкеты</button>`
    :`<button class="btn" onclick="copyProg()">Изменить под себя</button>
-    <button class="btn ghost" onclick="if(confirm('Пройти анкету заново? Дневник и прогресс сохранятся.')){profile=null;save('profile',null);render()}">Пройти анкету заново</button>`}
+    <button class="btn ghost" onclick="redoQuiz()">Пройти анкету заново</button>`}
   <p class="muted small">Это общий план, не замена тренеру или врачу.</p>`;
 }
 function mineView(){
@@ -274,14 +379,15 @@ function libView(){
 /* ---------- Карточка упражнения ---------- */
 function openEx(id,di,ei){
   const e=X(id), slot=di!=null, hist=[...new Set(logs.filter(l=>l.ex===id).map(l=>l.sid??l.date))].slice(-5).reverse();
-  const orig=slot?days()[di].orig[ei]:null, alts=ALT[id]??[];
+  const pl=profile?.place??"gym", here=slot&&pl!=="gym"?atPlace(pl):null;   // дома и на турниках — только то, что есть под рукой
+  const orig=slot?days()[di].orig[ei]:null, alts=(ALT[id]??[]).filter(a=>!here||here.has(a));
   $("#dlg").innerHTML=`<button class="x" onclick="$('#dlg').close()" aria-label="Закрыть">✕</button>
     <h2 style="margin-top:0">${esc(e.n)}</h2><div class="muted">${esc(e.m)}</div>
     ${EX[id]?`<div class="pics"><figure><img src="${img(id,0)}" alt=""><figcaption>начало</figcaption></figure>
       <figure><img src="${img(id,1)}" alt=""><figcaption>конец</figcaption></figure></div>${muscleMap(MG[id]??[])}`:""}
     ${e.cues.length?`<h3>Как делать</h3><ul>${e.cues.map(c=>`<li>${c}</li>`).join("")}</ul>`:""}
     ${e.err.length?`<h3 class="acc">Частые ошибки</h3><ul>${e.err.map(c=>`<li>${c}</li>`).join("")}</ul>`:""}
-    ${alts.length||(slot&&orig!==id)?`<h3>${slot?"Тренажёр занят? Замени на":"Похожие упражнения"}</h3><div class="opts">${alts.map(a=>slot
+    ${alts.length||(slot&&orig!==id)?`<h3>${slot?(pl==="gym"?"Тренажёр занят? Замени на":"Хочешь заменить? Вот похожие"):"Похожие упражнения"}</h3><div class="opts">${alts.map(a=>slot
       ?`<button class="opt" onclick="swapEx(${di},${ei},'${a}')">${nm(a)}</button>`
       :`<button class="opt" onclick="openEx('${a}')">${nm(a)}</button>`).join("")}
       ${slot&&orig!==id?`<button class="opt on" onclick="swapEx(${di},${ei},null)">Вернуть: ${nm(orig)}</button>`:""}</div>`:""}
