@@ -46,7 +46,7 @@ function startTour(){
 function showStep(){
   const s=TOUR[step];
   W=s.tab==="workout"?{dayIdx:0,prog:"fb3",title:"Фулбади A",ex:days()[0].ex,tg:days()[0].tg,i:1,set:1,sid:"demo-now",start:Date.now(),restUntil:null}:null;
-  planMode="cur"; tab=s.tab; render();
+  planMode="cur"; pickDay=s.sel===".list"&&s.tab==="today"?nextDayIdx():null; tab=s.tab; render();
   const el=document.querySelector("#app "+s.sel); if(!el) return nextStep();
   const tall=el.offsetHeight>innerHeight*.45;            // длинный список подсвечиваем только сверху
   el.scrollIntoView({block:tall?"start":"center"}); if(tall) scrollBy(0,-16);
@@ -63,7 +63,7 @@ function showStep(){
 function nextStep(){step++; step<TOUR.length?showStep():endTour()}
 function endTour(){
   $("#tour").hidden=true; $("#tour").innerHTML="";
-  ({profile,logs,sessions,W}=saved); DEMO=false; summary=null;
+  ({profile,logs,sessions,W}=saved); DEMO=false; summary=null; pickDay=null;
   authMode="signup"; authMsg=""; tab="auth"; render();
 }
 
@@ -127,8 +127,11 @@ async function onSignedIn(user){
 /* ---------- Профиль ---------- */
 function accountView(){
   if(!ACCT) return guestView();
-  return `<div class="hero"><div class="kicker">Аккаунт</div><h1>${esc(ACCT.name||"Профиль")}</h1><p class="muted">${esc(ACCT.email)}</p></div>
+  return `<button class="link back" onclick="tab='today';render()">← Назад</button>
+    <div class="phead"><span class="ava big">${esc((ACCT.name||ACCT.email)[0].toUpperCase())}</span><div><h1>${esc(ACCT.name||"Профиль")}</h1><div class="muted small">${esc(ACCT.email)}</div></div></div>
     <div class="card small">☁️ ${syncState||"Прогресс сохраняется в облако автоматически."}</div>
+    ${settingsBlock()}
+    <h2>Аккаунт</h2>
     ${isStandalone()?"":`<button class="btn ghost" onclick="openInstall()">📲 Установить на телефон</button>`}
     <button class="btn ghost" onclick="sync(true)">Синхронизировать сейчас</button>
     <button class="btn ghost" onclick="logout()">Выйти</button>

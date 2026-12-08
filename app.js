@@ -82,15 +82,23 @@ function render(){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===nt));
   const v={today:todayView,plan:planView,lib:libView,progress:progressView,guides:guidesView,workout:workoutView,edit:editView,import:importView,
     welcome:welcomeView,auth:authView,account:accountView}[tab];
-  const acct=(ACCT||GUEST)&&!DEMO&&!gate&&!["workout","edit","import","account"].includes(tab)
-    ?`<button class="acctbtn" onclick="tab='account';render()" aria-label="Аккаунт">${ACCT?esc((ACCT.name||ACCT.email)[0].toUpperCase()):"👤"}</button>`:"";
-  $("#app").innerHTML=acct+((!profile&&["today","plan"].includes(tab))?quizView():v());
+  const top=TITLES[tab]!==undefined?topBar():"";
+  $("#app").innerHTML=top+((!profile&&["today","plan"].includes(tab))?quizView():v());
   if(tab==="workout") tick();
   if(tab==="workout"&&summary?.reward) requestAnimationFrame(playReward);
   if(tab!==lastTab||tab==="workout") window.scrollTo(0,0);   // на том же экране не прыгаем наверх
   lastTab=tab;
 }
 let lastTab=null;
+/* Шапка: слева огонёк и уровень (на «Сегодня») или название раздела, справа — аватарка */
+const TITLES={today:"",plan:"План",lib:"Упражнения",progress:"Прогресс",guides:"Гайды"};
+const ICON_USER=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>`;
+function topBar(){
+  const left=tab==="today"&&profile?gameBar():`<b class="ttl">${TITLES[tab]||"Зал"}</b>`;
+  const ava=DEMO?`<span class="ava">М</span>`:ACCT?`<button class="ava" onclick="tab='account';render()" aria-label="Профиль">${esc((ACCT.name||ACCT.email)[0].toUpperCase())}</button>`
+    :GUEST?`<button class="ava guest" onclick="tab='account';render()" aria-label="Профиль">${ICON_USER}</button>`:"";
+  return `<div class="topbar">${left}${ava}</div>`;
+}
 const exRow=(e,right,click,sub="")=>`<div class="ex" onclick="${click}"><img src="${img(e)}" alt="" loading="lazy">
   <div class="grow"><div class="name">${nm(e)}</div>${sub}</div><span class="tag">${right}</span></div>`;
 
@@ -136,17 +144,20 @@ function todayView(){
   const d=days(); if(pickDay>=d.length) pickDay=null;
   const i=pickDay??nextDayIdx(), day=d[i];
   const date=new Date().toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
+  const mins=Math.round(day.tg.reduce((a,t)=>a+t.sets,0)*2.5/5)*5;
+  const work=`<div class="card wcard"><div class="kicker">${date}</div><h1>День ${i+1}: ${esc(day.t)}</h1>
+    <div class="muted small">${esc(curProg().t)} · ${day.ex.length} ${plural(day.ex.length,"упражнение","упражнения","упражнений")} · ~${mins} мин</div>
+    <div class="list">${day.ex.map((e,j)=>{const t=day.tg[j],s=suggest(e,t);
+      return exRow(e,t.s,`openEx('${e}',${i},${j})`,`<div class="muted small">${s.prev?"прошлый: "+s.prev:"ещё не делал"}</div>`)}).join("")}</div>
+    <button class="btn big" onclick="startWorkout(${i})">Начать тренировку</button>
+    <button class="btn ghost" onclick="openPair(${i})">👥 Тренироваться вдвоём</button>
+    ${d.length>1?`<details class="other"><summary>Выбрать другой день</summary><div class="opts">${d.map((x,j)=>
+      `<button class="opt ${j===i?"on":""}" onclick="pickDay=${j};render()">День ${j+1}: ${esc(x.t)}</button>`).join("")}</div></details>`:""}
+    <p class="muted small" style="margin:6px 0 0">Перед тренировкой: 5–10 мин кардио + 1–2 лёгких разминочных подхода.</p></div>`;
+  const recov=pickDay===null?recoveryCard():"";        // день отдыха: главное — восстановление
   return `${profile.injury?`<div class="card warn">Раз есть травмы или боли — перед началом покажись врачу. Если упражнение вызывает боль, пропусти его.</div>`:""}
-  ${gameBar()}${guestBanner()}${weekStrip()}${installBanner()}${recoveryCard()}
-  <div class="hero"><div class="kicker">${date}</div><h1>День ${i+1}: ${esc(day.t)}</h1>
-    <div class="muted small">${esc(curProg().t)}</div></div>
-  <div class="list">${day.ex.map((e,j)=>{const t=day.tg[j],s=suggest(e,t);
-    return exRow(e,t.s,`openEx('${e}',${i},${j})`,`<div class="muted small">${s.prev?"прошлый: "+s.prev:"ещё не делал"}</div>`)}).join("")}</div>
-  <button class="btn big" onclick="startWorkout(${i})">Начать тренировку</button>
-  <button class="btn ghost" onclick="openPair(${i})">👥 Тренироваться вдвоём</button>
-  ${d.length>1?`<details class="other"><summary>Выбрать другой день</summary><div class="opts">${d.map((x,j)=>
-    `<button class="opt ${j===i?"on":""}" onclick="pickDay=${j};render()">День ${j+1}: ${esc(x.t)}</button>`).join("")}</div></details>`:""}
-  <div class="card muted small">Перед тренировкой: 5–10 мин кардио + 1–2 лёгких разминочных подхода в первом упражнении.</div>`;
+  ${weekStrip()}${streakBanner(streakInfo())}${guestBanner()||installBanner()}
+  ${recov?`${recov}<button class="btn ghost" onclick="pickDay=${i};render()">Всё равно потренироваться</button>`:work}`;
 }
 
 /* ---------- План ---------- */
@@ -161,8 +172,7 @@ function curView(){
     back:"Первые 2 недели делай на 1 подход меньше и бери ~60% от прежних весов. Мышцы вспомнят быстро, связки — медленнее.",
     stuck:"Записывай каждый подход — приложение подскажет, когда добавлять вес."};
   return `<div class="hero"><div class="kicker">${p.days.length} дн. в неделю${p.custom?" · своя":""}</div><h1>${esc(p.t)}</h1><p class="muted">${esc(p.about)}</p></div>
-  <div class="card"><h3 style="margin:0 0 4px">🔥 Дни тренировок</h3><div class="muted small">По ним горит огонёк. Отметь, в какие дни ходишь.</div>${wdPicker(wdaysNow(),"togglePlanWd")}</div>
-  ${restCard()}
+  <button class="card setrow" onclick="tab='account';render()"><span>🔥 ${wdText(wdaysNow())}</span><span>⏱ Отдых: ${(REST.find(r=>r[0]===(profile.rest??"norm"))??REST[1])[1].toLowerCase()}</span><span class="acc">›</span></button>
   ${p.custom?"":`<div class="card small">Подходы × повторы: <b class="acc">${baseSets()}</b> в базовых. ${tips[profile.level]}</div>`}
   ${days().map((d,i)=>`<h2>День ${i+1} — ${esc(d.t)}</h2><div class="list">${d.ex.map((e,j)=>
     exRow(e,d.tg[j].s,`openEx('${e}',${i},${j})`,e!==d.orig[j]?`<div class="small acc">заменено</div>`:"")).join("")}</div>`).join("")}
@@ -256,7 +266,7 @@ function addOwnEx(){const n=$("#own").value.trim(); if(!n) return $("#own").focu
 function libView(){
   const g=GROUPS[libFilter];
   const list=[...Object.keys(EX),...(g?[]:Object.keys(myEx))].filter(id=>!g||(MG[id]??[]).some(m=>g.includes(m)));
-  return `<div class="hero"><h1>Упражнения</h1><p class="muted small">${Object.keys(EX).length} упражнений с фото и техникой</p></div>
+  return `<p class="muted small" style="margin-top:0">${Object.keys(EX).length} упражнений с фото и техникой</p>
   <div class="opts scroll">${["Все",...Object.keys(GROUPS)].map(f=>`<button class="opt ${f===libFilter?"on":""}" onclick="libFilter='${f}';render()">${f}</button>`).join("")}</div>
   <div class="list">${list.map(id=>exRow(id,"›",`openEx('${id}')`,`<div class="muted small">${esc(X(id).m)}</div>`)).join("")}</div>`;
 }
@@ -386,8 +396,7 @@ function progressView(){
     ${"<span></span>".repeat(off)}${Array.from({length:daysIn},(_,i)=>`<span class="${trained.has(i+1)?"on":""} ${i+1===now.getDate()?"now":""}">${i+1}</span>`).join("")}</div>`;
   const used=[...new Set(logs.map(l=>l.ex))];
   if(!chartEx||!used.includes(chartEx)) chartEx=used[0]??null;
-  return `<div class="hero"><h1>Прогресс</h1></div>
-  <div class="stats"><div class="stat"><div class="muted">Тренировок</div><b>${sessions.length}</b></div>
+  return `  <div class="stats"><div class="stat"><div class="muted">Тренировок</div><b>${sessions.length}</b></div>
     <div class="stat"><div class="muted">Огонёк</div><b class="acc">🔥 ${streakInfo().count}</b></div>
     <div class="stat"><div class="muted">В этом месяце</div><b>${trained.size}</b></div></div>
   ${levelBlock()}
@@ -395,6 +404,7 @@ function progressView(){
   <h2>Рост по упражнению</h2>
   ${used.length?`<select onchange="chartEx=this.value;render()">${used.map(e=>`<option value="${e}" ${e===chartEx?"selected":""}>${nm(e)}</option>`).join("")}</select>${chart(chartEx)}`
     :`<div class="card muted">Начни первую тренировку — здесь появится график.</div>`}
+  ${achBlock()}
   ${partnersCard()}
   ${sessions.length?`<h2>Последние тренировки</h2><div class="list">${[...sessions].reverse().slice(0,10).map(s=>
     `<div class="ex"><div class="grow"><div class="name">${esc(s.day)}</div><div class="muted small">${s.date} · ${s.dur} мин</div></div></div>`).join("")}</div>`:""}`;
@@ -416,7 +426,7 @@ function chart(ex){
 
 /* ---------- Гайды ---------- */
 function guidesView(){
-  return `<div class="hero"><h1>Гайды</h1><p class="muted">Коротко о том, что важно знать новичку.</p></div>
+  return `<p class="muted" style="margin-top:0">Коротко о том, что важно знать новичку.</p>
   <button class="card guide pick" style="width:100%;text-align:left;color:var(--text);font:inherit" onclick="openInstall()"><b>📲 Как установить приложение на телефон</b></button>
   ${GUIDES.map(g=>`<details class="card guide"><summary>${g.t}</summary><ul>${g.b.map(x=>`<li>${x}</li>`).join("")}</ul></details>`).join("")}`;
 }

@@ -182,6 +182,12 @@ function restCard(){
     <div class="muted small">У каждого свой темп. Сейчас: в базовых ${mmss(base)}, в лёгких ${mmss(iso)}.</div>
     <div class="seg" style="margin-top:10px">${REST.map(([k,t])=>`<button class="${(profile.rest??"norm")===k?"on":""}" onclick="setRest('${k}')">${t}</button>`).join("")}</div></div>`;
 }
+function settingsBlock(){
+  if(!profile) return "";
+  return `<h2>Настройки тренировок</h2>
+    <div class="card"><h3 style="margin:0 0 4px">🔥 Дни тренировок</h3><div class="muted small">По ним горит огонёк. Отметь, в какие дни ходишь.</div>${wdPicker(wdaysNow(),"togglePlanWd")}</div>
+    ${restCard()}`;
+}
 function setRest(k){profile.rest=k;save("profile",profile);render()}
 
 /* ---------- Тренировка вдвоём: один телефон, у каждого свои веса ---------- */
@@ -246,14 +252,15 @@ let GUEST=load("guest",false);
 function guestStart(){GUEST=true;try{localStorage.setItem("guest","true")}catch{};$("#tour").hidden=true;tab="today";render()}
 function guestBanner(){
   if(!GUEST||!sessions.length) return "";
-  return `<div class="sbanner inst"><span>👤</span><div><b>Ты в гостевом режиме</b><br>Прогресс хранится только на этом телефоне. Создай аккаунт — и он не потеряется.
-    <div class="row" style="margin-top:8px"><button class="opt on" style="flex:none" onclick="authMode='signup';authMsg='';tab='auth';render()">Создать аккаунт</button></div></div></div>`;
+  return `<div class="sbanner inst"><span>👤</span><div class="grow"><b>Ты в гостевом режиме</b><div class="muted small">Прогресс только на этом телефоне</div></div>
+    <button class="opt on" onclick="authMode='signup';authMsg='';tab='auth';render()">Сохранить</button></div>`;
 }
 function guestView(){
-  return `<div class="hero"><div class="kicker">Гостевой режим</div><h1>Ты гость</h1>
+  return `<button class="link back" onclick="tab='today';render()">← Назад</button><div class="hero"><div class="kicker">Гостевой режим</div><h1>Ты гость</h1>
     <p class="muted">Всё работает, но данные лежат только на этом телефоне. Создай аккаунт — прогресс перенесётся в облако и не потеряется, даже если сменишь телефон.</p></div>
     <button class="btn big" onclick="authMode='signup';authMsg='';tab='auth';render()">Создать аккаунт</button>
     <button class="btn ghost" onclick="authMode='login';authMsg='';tab='auth';render()">Войти в аккаунт</button>
+    ${settingsBlock()}
     ${isStandalone()?"":`<button class="btn ghost" onclick="openInstall()">📲 Установить на телефон</button>`}
     <h2>Опасная зона</h2>
     <button class="btn ghost danger" onclick="guestExit()">Выйти и стереть данные с телефона</button>`;

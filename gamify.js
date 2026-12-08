@@ -116,8 +116,7 @@ function gameBar(){
       <span class="fi">${s.state==="fire"?"🔥":"🔥"}</span><b>${s.count}</b></button>
     <button class="lvl" onclick="tab='progress';render()" aria-label="Уровень"><span>Ур. ${g.level}</span>
       <i class="xpbar"><i style="width:${pct}%"></i></i></button>
-    ${s.freezes?`<span class="frz" title="Заморозки">❄️${s.freezes}</span>`:""}</div>
-  ${streakBanner(s)}`;
+    ${s.freezes?`<span class="frz" title="Заморозки">❄️${s.freezes}</span>`:""}</div>`;
 }
 function streakBanner(s){
   const wd=DOW_ORDER.map(d=>d);
@@ -126,9 +125,9 @@ function streakBanner(s){
     return `<div class="sbanner grey">🩶 <div><b>Огонёк в опасности!</b><br>Ты пропустил ${DOW_FULL[s.missed.getDay()]}. Потренируйся ${dlToday?"сегодня":"до конца "+DOW_END[dl.getDay()]}, иначе он погаснет.${s.freezes?` Если не успеешь — сгорит одна заморозка ❄️.`:""}</div></div>`;
   }
   if(s.state==="none"&&s.had) return `<div class="sbanner grey">💨 <div><b>Огонёк погас</b><br>Ничего страшного — начни новую серию сегодня 💪</div></div>`;
-  if(s.trainedToday) return `<div class="sbanner ok">✅ <div>Сегодня ты уже потренировался. Огонёк горит!</div></div>`;
-  if(s.planToday) return `<div class="sbanner">🔥 <div>Сегодня по плану тренировка — держи огонь!</div></div>`;
-  if(s.state==="fire") return `<div class="sbanner ok">😌 <div>Сегодня отдых по плану — огонёк в безопасности.</div></div>`;
+  if(s.trainedToday) return `<div class="wnote">✅ Сегодня ты уже потренировался — огонёк горит!</div>`;
+  if(s.planToday) return `<div class="wnote">🔥 Сегодня по плану тренировка — держи огонь!</div>`;
+  if(s.state==="fire") return `<div class="wnote">😌 Сегодня отдых по плану — огонёк в безопасности</div>`;
   return "";
 }
 function weekStrip(){
@@ -226,9 +225,17 @@ function levelBlock(){
   const g=gameStats();
   return `<div class="card lvlcard"><div class="row"><b>Ур. ${g.level} · ${g.title}</b><span class="muted small">${g.xp} XP всего</span></div>
     <i class="xpbar big"><i style="width:${Math.round(g.cur/g.next*100)}%"></i></i>
-    <div class="muted small">До уровня ${g.level+1}: ${g.next-g.cur} XP · подход +${XP.set}, тренировка +${XP.workout}, рекорд +${XP.pr}, достижение +${XP.ach}</div></div>
-  <h2>Достижения · ${g.ach.length}/${ACH.length}</h2><div class="achs">${ACH.map(a=>achCard(a,g.ach.includes(a.id))).join("")}</div>`;
+    <div class="muted small">До уровня ${g.level+1}: ${g.next-g.cur} XP · подход +${XP.set}, тренировка +${XP.workout}, рекорд +${XP.pr}, достижение +${XP.ach}</div></div>`;
 }
+// Достижения: полученные + 3 ближайших, остальные — по кнопке
+function achBlock(){
+  const g=gameStats(), got=ACH.filter(a=>g.ach.includes(a.id)), next=ACH.filter(a=>!g.ach.includes(a.id)).slice(0,3);
+  return `<h2>Достижения · ${got.length}/${ACH.length}</h2><div class="achs">${[...got,...next].map(a=>achCard(a,g.ach.includes(a.id))).join("")}</div>
+    <button class="btn ghost" onclick="openAch()">Все достижения</button>`;
+}
+function openAch(){const g=gameStats();
+  $("#dlg").innerHTML=`<button class="x" onclick="$('#dlg').close()" aria-label="Закрыть">✕</button><h2 style="margin-top:0">Достижения · ${g.ach.length}/${ACH.length}</h2>
+    <div class="achs">${ACH.map(a=>achCard(a,g.ach.includes(a.id))).join("")}</div>`;$("#dlg").showModal()}
 
 /* ---------- День восстановления: советы по прошлой тренировке ---------- */
 const MUSCLE_RU={chest:"грудь",back:"спину",shoulders:"плечи",reardelt:"задние дельты",traps:"трапеции",biceps:"бицепс",
@@ -270,9 +277,8 @@ const platform=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.pla
   :/android/i.test(navigator.userAgent)?"android":"desktop";
 function installBanner(){
   if(isStandalone()||load("installHide",false)) return "";
-  return `<div class="sbanner inst">📲 <div><b>Добавь приложение на главный экран</b><br>Будет открываться с иконки, как обычное приложение.
-    <div class="row" style="margin-top:8px;align-items:center"><button class="opt on" style="flex:none" onclick="openInstall()">Как это сделать</button>
-    <button class="link" style="flex:none" onclick="try{localStorage.setItem('installHide','true')}catch{};render()">Скрыть</button></div></div></div>`;
+  return `<div class="sbanner inst"><span>📲</span><div class="grow"><b>Установи на главный экран</b><div class="muted small">Будет открываться с иконки, как приложение</div></div>
+    <button class="opt on" onclick="openInstall()">Как</button><button class="ib" onclick="try{localStorage.setItem('installHide','true')}catch{};render()" aria-label="Скрыть">✕</button></div>`;
 }
 function openInstall(pf){
   pf=pf??(platform()==="android"?"android":"ios");
