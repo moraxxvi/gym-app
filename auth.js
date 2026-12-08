@@ -176,7 +176,7 @@ async function sync(show){
       const local={profile,logs,sessions,myprogs:myProgs,myex:myEx,plogs,objts:load("objts",0)};
       const {data,error}=await sb.from("user_data").select("data").eq("user_id",ACCT.id).maybeSingle();
       if(error) throw error;
-      const m=data?merge(local,data.data):local;
+      const m=cleanAll(data?merge(local,data.data):local);   // с сервера — тоже через фильтр
       const up=await sb.from("user_data").upsert({user_id:ACCT.id,data:m,updated_at:new Date().toISOString()});
       if(up.error) throw up.error;
       profile=m.profile; logs=m.logs; sessions=m.sessions; myProgs=m.myprogs; myEx=m.myex; plogs=m.plogs??[];

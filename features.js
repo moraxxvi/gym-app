@@ -192,7 +192,7 @@ function settingsBlock(){
 function setRest(k){profile.rest=k;save("profile",profile);render()}
 
 /* ---------- Тренировка вдвоём: один телефон, у каждого свои веса ---------- */
-let plogs=load("plogs",[]);   // подходы партнёров: {who,ex,w,r,sec,date,ts,sid}
+let plogs=cArr(load("plogs",[]),cLog);   // подходы партнёров: {who,ex,w,r,sec,date,ts,sid}
 const plogsOf=n=>plogs.filter(l=>l.who===n);
 const partners=()=>[...new Set([...plogs].reverse().map(l=>l.who))];
 function openPair(i){
@@ -242,7 +242,7 @@ function openPartner(n){
   $("#dlg").innerHTML=`<button class="x" onclick="$('#dlg').close()" aria-label="Закрыть">✕</button>
     <h2 style="margin-top:0">👤 ${esc(n)}</h2><div class="muted small">Последние результаты по упражнениям</div>
     <div class="list">${Object.values(last).map(l=>`<div class="ex"><img src="${img(l.ex)}" alt=""><div class="grow"><div class="name">${nm(l.ex)}</div>
-      <div class="muted small">${l.date}</div></div><span class="tag">${l.sec?l.r+" с":num(l.w)+" кг × "+l.r}</span></div>`).join("")}</div>
+      <div class="muted small">${esc(l.date)}</div></div><span class="tag">${l.sec?l.r+" с":num(l.w)+" кг × "+l.r}</span></div>`).join("")}</div>
     <button class="link" onclick="delPartner(this.dataset.n)" data-n="${esc(n)}">Удалить историю ${esc(n)}</button>`;
   $("#dlg").showModal();
 }

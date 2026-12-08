@@ -11,7 +11,53 @@ let logs=load("logs",[]);           // подходы: {ex,w,r,sec,date,ts,sid}
 let sessions=load("sessions",[]);   // тренировки: {sid,ts,date,day,dayIdx,prog,dur}
 let myProgs=load("myprogs",{});     // свои программы: {id:{name,days:[{t,ex:[{id,sets,lo,hi,sec}]}]}}
 let myEx=load("myex",{});           // свои упражнения: {id:{n,m,cues,err}}
+/* ================= Фильтр на входе =================
+   Всё, что пришло из памяти телефона или с сервера, приводим к правильному виду:
+   числа — числами, даты — датами, id — только из безопасных символов, тексты — обрезаем.
+   Так никакой подсунутый «код» в данных не доберётся до экрана. */
+const ID_RE=/^[A-Za-z0-9_-]{1,40}$/, DATE_RE=/^\d{1,2}\.\d{1,2}\.\d{4}$/, TIME_RE=/^\d{2}:\d{2}$/;
+const cNum=(v,max=1e6)=>{const n=+v;return Number.isFinite(n)&&n>=0&&n<=max?n:0};
+const cStr=(v,max=200)=>typeof v==="string"?v.slice(0,max):"";
+const cId=v=>typeof v==="string"&&ID_RE.test(v)?v:null;
+const cDate=v=>typeof v==="string"&&DATE_RE.test(v)?v:"";
+const cOne=(v,list)=>list.includes(v)?v:undefined;
+const cArr=(a,f,max=100000)=>Array.isArray(a)?a.slice(-max).map(f).filter(Boolean):[];
+function cLog(l){
+  if(!l||typeof l!=="object"||!cId(l.ex)) return null;
+  const o={ex:l.ex,w:cNum(l.w,2000),r:Math.round(cNum(l.r,10000)),sec:!!l.sec,date:cDate(l.date)};
+  if(l.ts!=null) o.ts=cNum(l.ts,1e14);      // старые записи без времени не трогаем — иначе задвоятся при синхронизации
+  if(cId(l.sid)) o.sid=l.sid; if(l.who!=null) o.who=cStr(l.who,20); return o;
+}
+function cSess(s){
+  if(!s||typeof s!=="object"||!cId(s.sid)) return null;
+  return {sid:s.sid,ts:cNum(s.ts,1e14),date:cDate(s.date),day:cStr(s.day,80),dayIdx:Math.floor(cNum(s.dayIdx,50)),prog:cId(s.prog)??"",dur:Math.round(cNum(s.dur,1440))};
+}
+function cProfile(p){
+  if(!p||typeof p!=="object") return null;
+  const o={sex:cOne(p.sex,["f","m"])??null,goal:cOne(p.goal,["mass","strength","tone","lose"])??"mass",
+    level:cOne(p.level,["new","back","stuck","plateau"])??"new",place:cOne(p.place,["gym","home","homedb","street"])??"gym",
+    days:Math.min(6,Math.max(2,Math.round(cNum(p.days,6))||3)),time:cOne(+p.time,[45,60,90])??60,
+    split:cId(p.split)??"fb3",custom:cId(p.custom)??null,rest:cOne(p.rest,["fast","norm","calm","long"])??"norm",injury:!!p.injury,
+    pain:cArr(p.pain,a=>cOne(a,["back","knees","shoulders"]),3),painOff:cArr(p.painOff,cId,200),swaps:{},
+    wdHist:cArr(p.wdHist,h=>h&&typeof h==="object"?{from:cNum(h.from,1e14),wd:cArr(h.wd,d=>Number.isInteger(d)&&d>=0&&d<=6?String(d):null,7).map(Number)}:null,200)};
+  if(!o.wdHist.length) delete o.wdHist;
+  if(p.swaps&&typeof p.swaps==="object") for(const k in p.swaps) if(/^[A-Za-z0-9_-]{1,40}\|\d{1,2}\|\d{1,2}$/.test(k)&&cId(p.swaps[k])) o.swaps[k]=p.swaps[k];
+  if(p.notif&&typeof p.notif==="object"){const n=p.notif; o.notif={on:!!n.on,time:TIME_RE.test(n.time)?n.time:"18:00",
+    workout:n.workout!==false,streak:n.streak!==false,week:n.week!==false,comeback:n.comeback!==false}}
+  return o;
+}
+const cEx=e=>e&&typeof e==="object"?{n:cStr(e.n,80)||"Упражнение",m:cStr(e.m,80),cues:cArr(e.cues,c=>cStr(c,200),20),err:cArr(e.err,c=>cStr(c,200),20)}:null;
+const cProg=p=>p&&typeof p==="object"?{name:cStr(p.name,60)||"Программа",days:cArr(p.days,d=>d&&typeof d==="object"?{t:cStr(d.t,60),
+  ex:cArr(d.ex,e=>e&&cId(e.id)?{id:e.id,sets:Math.round(cNum(e.sets,10))||3,lo:Math.round(cNum(e.lo,600))||8,hi:Math.round(cNum(e.hi,600))||12,sec:!!e.sec}:null,30)}:null,7)}:null;
+const cMap=(o,f)=>{const r={};if(o&&typeof o==="object") for(const k in o) if(cId(k)){const v=f(o[k]);if(v) r[k]=v} return r};
+function cleanAll(d){
+  return {profile:cProfile(d.profile),logs:cArr(d.logs,cLog),sessions:cArr(d.sessions,cSess),myprogs:cMap(d.myprogs,cProg),
+    myex:cMap(d.myex,cEx),plogs:cArr(d.plogs,cLog),objts:cNum(d.objts,1e14)};
+}
+{ const c=cleanAll({profile,logs,sessions,myprogs:myProgs,myex:myEx,plogs:load("plogs",[]),objts:0});
+  profile=c.profile; logs=c.logs; sessions=c.sessions; myProgs=c.myprogs; myEx=c.myex; }
 let W=load("workout",null);         // текущая тренировка (переживает перезагрузку)
+if(W&&(typeof W!=="object"||!Array.isArray(W.ex)||!W.ex.every(cId)||typeof W.sid!=="string"||!cId(W.sid))) W=null;   // испорченная запись — не открываем
 let tab=W?"workout":"today", libFilter="Все", chartEx=null, summary=null, planMode="cur", ED=null, pickDi=0;
 
 const $=s=>document.querySelector(s);
@@ -386,14 +432,14 @@ function openEx(id,di,ei){
     <h2 style="margin-top:0">${esc(e.n)}</h2><div class="muted">${esc(e.m)}</div>
     ${EX[id]?`<div class="pics"><figure><img src="${img(id,0)}" alt=""><figcaption>начало</figcaption></figure>
       <figure><img src="${img(id,1)}" alt=""><figcaption>конец</figcaption></figure></div>${muscleMap(MG[id]??[])}`:""}
-    ${e.cues.length?`<h3>Как делать</h3><ul>${e.cues.map(c=>`<li>${c}</li>`).join("")}</ul>`:""}
-    ${e.err.length?`<h3 class="acc">Частые ошибки</h3><ul>${e.err.map(c=>`<li>${c}</li>`).join("")}</ul>`:""}
+    ${e.cues.length?`<h3>Как делать</h3><ul>${e.cues.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}
+    ${e.err.length?`<h3 class="acc">Частые ошибки</h3><ul>${e.err.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}
     ${alts.length||(slot&&orig!==id)?`<h3>${slot?(pl==="gym"?"Тренажёр занят? Замени на":"Хочешь заменить? Вот похожие"):"Похожие упражнения"}</h3><div class="opts">${alts.map(a=>slot
       ?`<button class="opt" onclick="swapEx(${di},${ei},'${a}')">${nm(a)}</button>`
       :`<button class="opt" onclick="openEx('${a}')">${nm(a)}</button>`).join("")}
       ${slot&&orig!==id?`<button class="opt on" onclick="swapEx(${di},${ei},null)">Вернуть: ${nm(orig)}</button>`:""}</div>`:""}
     ${hist.length?`<h3>История</h3>${hist.map(k=>{const ls=logs.filter(l=>l.ex===id&&(l.sid??l.date)===k);
-      return `<div class="muted small">${ls[0].date}: ${ls.map(l=>(l.sec??target(id).sec)?l.r+" с":num(l.w)+"×"+l.r).join(", ")}</div>`}).join("")}`:""}
+      return `<div class="muted small">${esc(ls[0].date)}: ${ls.map(l=>(l.sec??target(id).sec)?l.r+" с":num(l.w)+"×"+l.r).join(", ")}</div>`}).join("")}`:""}
     ${EX[id]?`<p class="muted small">Фото: Free Exercise DB (public domain)</p>`:""}`;
   if(!$("#dlg").open)$("#dlg").showModal();
   $("#dlg").scrollTop=0;
@@ -514,7 +560,7 @@ function progressView(){
   ${achBlock()}
   ${partnersCard()}
   ${sessions.length?`<h2>Последние тренировки</h2><div class="list">${[...sessions].reverse().slice(0,10).map(s=>
-    `<div class="ex"><div class="grow"><div class="name">${esc(s.day)}</div><div class="muted small">${s.date} · ${s.dur} мин</div></div></div>`).join("")}</div>`:""}`;
+    `<div class="ex"><div class="grow"><div class="name">${esc(s.day)}</div><div class="muted small">${esc(s.date)} · ${num(s.dur)} мин</div></div></div>`).join("")}</div>`:""}`;
 }
 function chart(ex){
   const by={}; let sec=false;
