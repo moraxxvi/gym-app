@@ -168,6 +168,11 @@
   .recov .mmap{max-width:220px} .tips{display:flex;flex-direction:column;gap:12px;margin-top:8px} .tip1{display:flex;gap:12px} .tip1>span{font-size:20px}
   .wdp{display:flex;gap:6px;margin:10px 0 0} .wdp .opt{flex:1;padding:10px 0;text-align:center;min-width:0;border-radius:12px}
   .isteps{display:flex;flex-direction:column;gap:10px;margin:14px 0} .istep{display:flex;gap:12px;align-items:flex-start}
+  .tgls{margin:10px 0 4px} .tgl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;font-size:15px}
+  .tgl:first-child{border-top:0} .tgl span{flex:1} .tgl input{display:none}
+  .tgl i{width:46px;height:28px;border-radius:14px;background:var(--card2);border:1px solid var(--line);position:relative;flex:none;transition:background .2s}
+  .tgl i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+  .tgl input:checked+i{background:var(--acc);border-color:var(--acc)} .tgl input:checked+i::after{transform:translateX(18px)}
   .istep>b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;font-family:var(--head)}
 </style>
 </head>

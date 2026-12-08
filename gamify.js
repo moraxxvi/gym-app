@@ -192,6 +192,7 @@ function rewardView(s){
     <div class="stats"><div class="stat"><div class="muted">Подходов</div><b>${s.sets}</b></div>
       <div class="stat"><div class="muted">Минут</div><b>${s.dur}</b></div>
       <div class="stat"><div class="muted">Тоннаж</div><b>${num(Math.round(s.ton))} кг</b></div></div>
+    ${notifAsk()}
     ${s.ups?`<div class="card up small">В ${s.ups} упр. ты выполнил цель — в следующий раз приложение предложит добавить вес.</div>`:""}
     <button class="btn big" onclick="summary=null;tab='today';render()">Продолжить</button></div>`;
 }

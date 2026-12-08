@@ -141,6 +141,7 @@ function accountView(){
 }
 async function logout(){
   if(!(await sync()) && !confirm("Нет связи — последние тренировки ещё не сохранились в облако. Всё равно выйти? Они пропадут с этого телефона.")) return;
+  await pushUnsubDevice();                 // чтобы чужие напоминания не приходили на этот телефон
   try{await sb?.auth.signOut()}catch{}
   clearLocal(); ACCT=null; ["acct","owner"].forEach(k=>{try{localStorage.removeItem(k)}catch{}});
   tab="welcome"; render();
@@ -178,6 +179,7 @@ async function sync(show){
       if(up.error) throw up.error;
       profile=m.profile; logs=m.logs; sessions=m.sessions; myProgs=m.myprogs; myEx=m.myex; plogs=m.plogs??[];
       KEYS.forEach(k=>rawSet(k,m[k])); rawSet("objts",m.objts);
+      if(profile?.notif?.on) pushSync();      // расписание уведомлений тоже обновляем
       syncState="Сохранено в облако: "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
       return true;
     }catch(e){syncState="Не удалось сохранить в облако (нет интернета?). Попробуем снова автоматически.";return false}
@@ -204,4 +206,4 @@ if(W&&!W.tg){W=null;save("workout",null);tab="today"} // незаконченн�
 if(!ACCT&&!GUEST) tab="welcome";
 render();
 authInit();
-if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")) navigator.serviceWorker.register("sw.js").then(()=>pushCheck()).catch(()=>{});

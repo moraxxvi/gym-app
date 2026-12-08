@@ -185,6 +185,7 @@ function restCard(){
 function settingsBlock(){
   if(!profile) return "";
   return `<h2>Настройки тренировок</h2>
+    ${notifCard()}
     <div class="card"><h3 style="margin:0 0 4px">🔥 Дни тренировок</h3><div class="muted small">По ним горит огонёк. Отметь, в какие дни ходишь.</div>${wdPicker(wdaysNow(),"togglePlanWd")}</div>
     ${restCard()}`;
 }
@@ -268,4 +269,113 @@ function guestView(){
 function guestExit(){
   if(!confirm("Выйти из гостевого режима? Все тренировки и программы на этом телефоне удалятся.")) return;
   clearLocal(); GUEST=false; try{localStorage.removeItem("guest")}catch{}; tab="welcome"; render();
+}
+
+/* ---------- Уведомления: огонёк, напоминания, итог недели ----------
+   Телефон сам составляет расписание на 2 недели вперёд — как будто ты больше не придёшь —
+   и отправляет его на сервер. Потренировался → расписание пересчитывается, лишнего не придёт.
+   Сервер (Supabase) раз в 5 минут шлёт то, чему пришло время, даже если приложение закрыто. */
+const NOTIF_KINDS=[["workout","Напоминание в день тренировки"],["streak","Огонёк в опасности"],["week","Итог недели — в воскресенье"],["comeback","Если пропал надолго"]];
+const notifCfg=()=>({on:false,time:"18:00",workout:true,streak:true,week:true,comeback:true,...(profile?.notif??{})});
+const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const b64u=s=>{const b=atob((s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+let pushDev=null, lastPlan="";        // pushDev: подписан ли ЭТОТ телефон (null — ещё не знаем)
+
+function buildPushPlan(){
+  const N=notifCfg(); if(!N.on||!profile) return [];
+  const [hh,mm]=N.time.split(":").map(Number), now=Date.now(), d0=dayStart(now), out=[];
+  const day=n=>{const x=new Date(d0);x.setDate(d0.getDate()+n);return x};
+  const at=(d,h,m=0)=>{const x=new Date(d);x.setHours(h,m,0,0);return x};
+  const add=(t,kind,title,body)=>{if(+t>now+60e3) out.push({at:t.toISOString(),kind,title,body})};
+  const isPl=d=>wdaysAt(d).includes(d.getDay()), s=streakInfo(), D=days();
+  const todo=[]; for(let i=0;i<8;i++){const d=day(i); if(isPl(d)&&!(i===0&&s.trainedToday)) todo.push(d)}
+  // Когда огонёк посереет и до какого дня его можно спасти (если больше не тренироваться)
+  let grey=null, dl=null;
+  if(s.state==="grey"){grey=d0;dl=dayStart(s.deadline)}
+  else if(s.state==="fire"&&todo[0]){grey=new Date(todo[0]);grey.setDate(grey.getDate()+1);dl=todo[1]??null}
+  const lose=s.freezes?"сгорит заморозка ❄️":"огонёк погаснет";
+  if(N.streak&&grey&&s.count){
+    const missed=s.state==="grey"?s.missed:todo[0];
+    add(at(grey,10),"streak","🩶 Огонёк в опасности!",`Ты пропустил ${DOW_FULL[missed.getDay()]}. Потренируйся ${dl?(+dl===+grey?"сегодня":"до конца "+DOW_END[dl.getDay()]):"на этой неделе"}, иначе ${lose}.`);
+    if(dl) add(at(dl,20,30),"last","⏰ Последний шанс!",`Огонёк ${s.count} ${plural(s.count,"день","дня","дней")} — если не потренироваться сегодня, ${lose}.`);
+  }
+  if(N.workout){let k=nextDayIdx();
+    for(const d of todo){const dd=D[k%D.length]; k++;
+      const n=`День ${(k-1)%D.length+1}: ${dd.t}.`;
+      if(dl&&+d===+dl&&N.streak&&s.count) add(at(d,hh,mm),"workout","🩶 Спаси огонёк сегодня",`${n} Потренируйся сегодня, иначе ${lose}.`);
+      else add(at(d,hh,mm),"workout","💪 Сегодня тренировка",`${n} ${s.count&&s.state!=="none"&&(!dl||d<dl)?`Огонёк ${s.count} 🔥 ждёт тебя!`:"Самое время зажечь огонёк 🔥"}`);}
+  }
+  if(N.week){const sun=day((7-d0.getDay())%7), mon=new Date(sun);mon.setDate(sun.getDate()-6);
+    let plan=0;for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);if(isPl(d))plan++}
+    const done=new Set(sessions.filter(x=>x.ts>=+mon&&x.ts<+sun+864e5).map(x=>dkey(x.ts))).size;
+    add(at(sun,19),"week","📊 Итог недели",`${done} из ${plan} ${plural(plan,"тренировки","тренировок","тренировок")} по плану. ${done>=plan&&plan?"Идеальная неделя! 🏆":done?"Неплохо! На следующей добьём 💪":"Новая неделя — новый шанс 💪"}`);
+  }
+  if(N.comeback&&sessions.length){
+    add(at(day(9),hh,mm),"comeback","🥲 Скучаем по тебе","Огонёк погас, но вернуться никогда не поздно. Начни с лёгкой тренировки — приложение подскажет веса.");
+    add(at(day(14),hh,mm),"comeback","👋 Зал ждёт","Две недели без тренировок. Давай с малого: одна тренировка — и огонёк снова горит 🔥");
+  }
+  return out.sort((a,b)=>a.at<b.at?-1:1).slice(0,40);
+}
+async function pushSync(force){            // отправить расписание на сервер (если изменилось)
+  if(!sb||!ACCT||DEMO) return;
+  const items=buildPushPlan(), key=JSON.stringify(items);
+  if(!force&&key===lastPlan) return;
+  try{const r=await sb.rpc("set_my_push_plan",{items}); if(!r.error) lastPlan=key}catch{}
+}
+async function pushCheck(){
+  if(!pushOK()) return;
+  try{const r=await navigator.serviceWorker.getRegistration(), s=await r?.pushManager.getSubscription(), v=!!s;
+    if(v!==pushDev){pushDev=v; if(tab==="account") render()}}catch{}
+}
+async function pushEnable(){
+  if(!ACCT) return;
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted"){toast("🔕 Уведомления не разрешены");return render()}
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription()??await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});
+    const j=sub.toJSON(), r=await sb.from("push_subs").upsert({endpoint:j.endpoint,user_id:ACCT.id,p256dh:j.keys.p256dh,auth:j.keys.auth});
+    if(r.error) throw r.error;
+    profile.notif={...notifCfg(),on:true}; save("profile",profile); pushDev=true; localStorage.setItem("notifAsked","1");
+    await pushSync(true); render(); toast("🔔 Уведомления включены");
+  }catch(e){toast("Не получилось включить уведомления. Попробуй ещё раз")}
+}
+async function pushUnsubDevice(){          // отписать этот телефон (при выключении и при выходе из аккаунта)
+  try{const r=await navigator.serviceWorker.getRegistration(), s=await r?.pushManager.getSubscription();
+    if(s){await sb?.from("push_subs").delete().eq("endpoint",s.endpoint); await s.unsubscribe()}}catch{}
+  pushDev=false;
+}
+async function pushDisable(){
+  profile.notif={...notifCfg(),on:false}; save("profile",profile);
+  await pushUnsubDevice(); await pushSync(true); render(); toast("🔕 Уведомления выключены");
+}
+function notifSet(k,v){profile.notif={...notifCfg(),[k]:v}; save("profile",profile); pushSync(); render()}
+async function pushTest(){
+  try{const {data}=await sb.auth.getSession();
+    const r=await fetch(SUPABASE_URL+"/functions/v1/push-send",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+data.session.access_token},body:'{"test":true}'});
+    const j=await r.json(); toast(j.ok?"Отправили! Уведомление придёт через пару секунд":"Не дошло. Выключи и снова включи уведомления");
+  }catch{toast("Нет связи с сервером")}
+}
+function notifCard(){
+  const N=notifCfg(), ios=platform()==="ios";
+  const box=(inner)=>`<div class="card"><h3 style="margin:0 0 4px">🔔 Уведомления</h3>${inner}</div>`;
+  if(!ACCT) return box(`<div class="muted small">Напоминания про огонёк работают, когда есть аккаунт — так сервер знает, кому их слать.</div>
+    <button class="btn ghost" onclick="authMode='signup';authMsg='';tab='auth';render()">Создать аккаунт</button>`);
+  if(ios&&!isStandalone()) return box(`<div class="muted small">На iPhone уведомления работают, только если приложение добавлено на главный экран (iOS 16.4 и новее). Добавь — и включи здесь.</div>
+    <button class="btn ghost" onclick="openInstall('ios')">📲 Как добавить на экран</button>`);
+  if(!pushOK()) return box(`<div class="muted small">Этот браузер не умеет присылать уведомления. Открой приложение в Chrome или Safari.</div>`);
+  if(Notification.permission==="denied") return box(`<div class="muted small">Уведомления для этого сайта запрещены. Разреши их в настройках телефона или браузера и вернись сюда.</div>`);
+  if(!N.on||pushDev===false) return box(`<div class="muted small">Напомним в день тренировки, предупредим, когда огонёк в опасности, и пришлём итог недели. Без спама.</div>
+    <button class="btn" onclick="pushEnable()">🔔 Включить уведомления</button>`);
+  return box(`<div class="muted small">Включены на этом телефоне</div>
+    <div class="tgls">${NOTIF_KINDS.map(([k,t])=>`<label class="tgl"><span>${t}</span><input type="checkbox" ${N[k]?"checked":""} onchange="notifSet('${k}',this.checked)"><i></i></label>`).join("")}</div>
+    <label class="lbl">Во сколько напоминать в день тренировки<select onchange="notifSet('time',this.value)">${Array.from({length:33},(_,i)=>{const m=360+i*30,t=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");return `<option ${t===N.time?"selected":""}>${t}</option>`}).join("")}</select></label>
+    <div class="row"><button class="btn ghost" onclick="pushTest()">Проверить</button><button class="btn ghost" onclick="pushDisable()">Выключить</button></div>`);
+}
+// После тренировки предлагаем включить (один раз)
+function notifAsk(){
+  if(!ACCT||DEMO||!pushOK()||profile?.notif?.on||Notification.permission!=="default"||load("notifAsked",false)) return "";
+  if(platform()==="ios"&&!isStandalone()) return "";
+  return `<div class="card pop" id="nask"><b>🔔 Напомнить, чтобы огонёк не погас?</b><div class="muted small">Напомним в день тренировки и предупредим, если пропустишь.</div>
+    <div class="row" style="margin-top:10px"><button class="opt on" onclick="pushEnable()">Включить</button><button class="opt" onclick="localStorage.setItem('notifAsked','1');$('#nask').remove()">Не сейчас</button></div></div>`;
 }
