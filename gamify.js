@@ -67,7 +67,7 @@ function gameStats(L=logs,S=sessions){
   const sorted=[...L].sort((a,b)=>(a.ts??0)-(b.ts??0)), best={}, prs=[];
   let xp=0, ton=0, maxW=0;
   for(const l of sorted){
-    xp+=XP.set; const w=+l.w, r=+l.r, sec=!!l.sec;
+    xp+=XP.set; const w=kgW(l), r=+l.r, sec=!!l.sec;
     if(!sec){ton+=w*r; maxW=Math.max(maxW,w)}
     const k=l.ex+(sec?"|s":w>0?"|w":"|bw"), v=sec?r:w>0?e1rm(w,r):r;
     if(best[k]!=null&&v>best[k]+1e-9){prs.push(l);xp+=XP.pr}
@@ -168,10 +168,10 @@ function togglePlanWd(d){const w=new Set(wdaysNow());w.has(d)?w.delete(d):w.add(
 
 /* ---------- Рекорд прямо во время тренировки ---------- */
 function isPR(l,src=logs){
-  const sec=!!l.sec, w=+l.w, k=sec?"s":w>0?"w":"bw", v=sec?+l.r:w>0?e1rm(w,+l.r):+l.r;
+  const sec=!!l.sec, w=kgW(l), k=sec?"s":w>0?"w":"bw", v=sec?+l.r:w>0?e1rm(w,+l.r):+l.r;
   const prev=src.filter(x=>x!==l&&x.ex===l.ex&&(x.sec?"s":+x.w>0?"w":"bw")===k&&(x.ts??0)<=(l.ts??0));
   if(!prev.length) return false;
-  return v>Math.max(...prev.map(x=>x.sec?+x.r:+x.w>0?e1rm(+x.w,+x.r):+x.r))+1e-9;
+  return v>Math.max(...prev.map(x=>x.sec?+x.r:+x.w>0?e1rm(kgW(x),+x.r):+x.r))+1e-9;
 }
 let toastT;
 function toast(html){const t=$("#toast");t.innerHTML=html;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2800)}
@@ -192,7 +192,7 @@ function rewardView(s){
     <div class="card lvlcard"><div class="row"><b>Ур. ${a.level} · ${a.title}</b><span class="muted small">${a.cur} / ${a.next} XP</span></div>
       <i class="xpbar big"><i id="xpb" style="width:${up?0:Math.round(b.cur/b.next*100)}%" data-to="${Math.round(a.cur/a.next*100)}"></i></i></div>
     <div class="card flamecard pop"><span class="bigflame fire">🔥</span><div><b>${sc.count} ${plural(sc.count,"день","дня","дней")}</b><div class="muted small">${sc.count>b.streak.count?"Огонёк растёт!":"Огонёк горит"}${sc.best===sc.count&&sc.count>1?" · это твой рекорд!":""}</div></div></div>
-    ${R.newPrs.length?`<h3>🏆 Новые рекорды</h3>${R.newPrs.map(l=>`<div class="card pr pop">${nm(l.ex)}: <b>${l.sec?l.r+" с":num(l.w)+" кг × "+l.r}</b></div>`).join("")}`:""}
+    ${R.newPrs.length?`<h3>🏆 Новые рекорды</h3>${R.newPrs.map(l=>`<div class="card pr pop">${nm(l.ex)}: <b>${l.sec?l.r+" с":wTxt(l.w,l.u)+" × "+l.r}</b></div>`).join("")}`:""}
     ${R.newAch.length?`<h3>Новые достижения</h3><div class="achs">${R.newAch.map(x=>achCard(x,true)).join("")}</div>`:""}
     ${s.pair?`<div class="card pop">👥 <b>${esc(s.pair.name)}</b>: ${s.pair.sets} ${plural(s.pair.sets,"подход","подхода","подходов")} · ${num(Math.round(s.pair.ton))} кг${s.pair.prs?` · 🏆 ${s.pair.prs} ${plural(s.pair.prs,"рекорд","рекорда","рекордов")}`:""}<div class="muted small">Отличная работа вдвоём!</div></div>`:""}
     <div class="stats"><div class="stat"><div class="muted">Подходов</div><b>${s.sets}</b></div>
@@ -254,7 +254,7 @@ function recoveryCard(){
   const s=streakInfo(); if(s.planToday||s.trainedToday) return "";      // только в дни отдыха
   const last=[...sessions].sort((a,b)=>b.ts-a.ts)[0]; if(!last) return "";
   const ago=Math.round((dayStart(Date.now())-dayStart(last.ts))/864e5); if(ago>3) return "";
-  const ls=logs.filter(l=>l.sid===last.sid), sets=ls.length, ton=ls.reduce((a,l)=>a+(l.sec?0:l.w*l.r),0);
+  const ls=logs.filter(l=>l.sid===last.sid), sets=ls.length, ton=ls.reduce((a,l)=>a+(l.sec?0:kgW(l)*l.r),0);
   const mus=[...new Set(ls.flatMap(l=>MG[l.ex]??[]))];
   const load=sets>=18?"высокой":sets>=10?"средней":"лёгкой";
   const when=ago===1?"вчера":ago===2?"позавчера":DOW_FULL[new Date(last.ts).getDay()].replace(/у$/,"а").replace(/^в /,"");

@@ -212,8 +212,8 @@ function pairStart(i,name){
 function pairBlock(ex,t){
   const n=W.pair.name, s=suggest(ex,t,plogsOf(n)), done=plogs.filter(l=>l.sid===W.sid&&l.who===n&&l.ex===ex);
   return `<div class="pairbox"><div class="row"><b>👤 ${esc(n)}</b><span class="muted small">${s.prev?"прошлый: "+s.prev:"первый раз"}</span></div>
-    ${done.length?`<div class="muted small">Сегодня: ${done.map(l=>t.sec?l.r+" с":num(l.w)+"×"+l.r).join(", ")}</div>`:""}
-    <div class="row inputs">${t.sec?"":`<label>Вес, кг<input id="pw" type="number" inputmode="decimal" step="0.5" value="${done.length?done[done.length-1].w:s.w}"></label>`}
+    ${done.length?`<div class="muted small">Сегодня: ${done.map(l=>t.sec?l.r+" с":wSh(l)+"×"+l.r).join(", ")}</div>`:""}
+    <div class="row inputs">${t.sec?"":`<label>Вес, <span class="ulab">${unitOf(ex)==="lb"?"lb":"кг"}</span><input id="pw" type="number" inputmode="decimal" step="0.5" value="${wPre(ex,done,s)}"></label>`}
       <label>${t.sec?"Секунд":"Повторы"}<input id="pr" type="number" inputmode="numeric" value="${s.r||""}"></label></div>
     <div class="muted small">Пропустил подход — оставь повторы пустыми</div></div>`;
 }
@@ -223,13 +223,13 @@ function pairLog(ex,t){
   const rv=$("#pr").value.trim(); if(!rv) return true;
   const w=t.sec?0:parseFloat(String($("#pw").value).replace(",",".")), r=parseInt(rv);
   if(!t.sec&&!(w>=0)||!(r>0)){$("#err").textContent=`Проверь цифры у ${W.pair.name}`;return false}
-  const L={who:W.pair.name,ex,w,r,sec:t.sec,date:today(),ts:Date.now(),sid:W.sid}; plogs.push(L); save("plogs",plogs);
-  if(isPR(L,plogsOf(W.pair.name))) setTimeout(()=>toast(`🏆 <b>Рекорд у ${esc(W.pair.name)}!</b> ${nm(ex)}: ${t.sec?r+" с":num(w)+" кг × "+r}`),t.sec?0:1500);
+  const L={who:W.pair.name,ex,w,r,sec:t.sec,date:today(),ts:Date.now(),sid:W.sid}; if(!t.sec&&unitOf(ex)==="lb") L.u="lb"; plogs.push(L); save("plogs",plogs);
+  if(isPR(L,plogsOf(W.pair.name))) setTimeout(()=>toast(`🏆 <b>Рекорд у ${esc(W.pair.name)}!</b> ${nm(ex)}: ${t.sec?r+" с":wTxt(w,L.u)+" × "+r}`),t.sec?0:1500);
   return true;
 }
 function pairSummary(sid,name){
   const ls=plogs.filter(l=>l.sid===sid&&l.who===name);
-  return {name,sets:ls.length,ton:ls.reduce((a,l)=>a+l.w*(l.sec?0:l.r),0),prs:ls.filter(l=>isPR(l,plogsOf(name))).length};
+  return {name,sets:ls.length,ton:ls.reduce((a,l)=>a+kgW(l)*(l.sec?0:l.r),0),prs:ls.filter(l=>isPR(l,plogsOf(name))).length};
 }
 function partnersCard(){
   const ns=partners(); if(!ns.length) return "";
@@ -242,7 +242,7 @@ function openPartner(n){
   $("#dlg").innerHTML=`<button class="x" onclick="$('#dlg').close()" aria-label="Закрыть">✕</button>
     <h2 style="margin-top:0">👤 ${esc(n)}</h2><div class="muted small">Последние результаты по упражнениям</div>
     <div class="list">${Object.values(last).map(l=>`<div class="ex"><img src="${img(l.ex)}" alt=""><div class="grow"><div class="name">${nm(l.ex)}</div>
-      <div class="muted small">${esc(l.date)}</div></div><span class="tag">${l.sec?l.r+" с":num(l.w)+" кг × "+l.r}</span></div>`).join("")}</div>
+      <div class="muted small">${esc(l.date)}</div></div><span class="tag">${l.sec?l.r+" с":wTxt(l.w,l.u)+" × "+l.r}</span></div>`).join("")}</div>
     <button class="link" onclick="delPartner(this.dataset.n)" data-n="${esc(n)}">Удалить историю ${esc(n)}</button>`;
   $("#dlg").showModal();
 }

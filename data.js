@@ -225,6 +225,9 @@ const EX = {
   dbext:{n:"Французский жим гантели стоя",m:"Трицепс",
     cues:["Гантель двумя руками над головой","Локти смотрят вперёд и не расходятся","Опускай за голову","Разгибай до конца"],
     err:["Локти разъезжаются","Прогиб в пояснице"]},
+  seatext:{n:"Разгибание гантели из-за головы сидя",m:"Трицепс",
+    cues:["Сядь на скамью со спинкой, гантель двумя руками над головой","Локти смотрят вперёд, плечи неподвижны","Медленно опускай гантель за голову","Разгибай руки до конца, двигаются только предплечья"],
+    err:["Локти разъезжаются в стороны","Прогибаешь поясницу","Слишком тяжёлая гантель — рывки"]},
   rearraise:{n:"Разведения гантелей в наклоне",m:"Задняя дельта",
     cues:["Наклонись вперёд, спина ровная","Руки чуть согнуты","Разводи гантели в стороны","Своди лопатки, без рывков"],
     err:["Слишком тяжёлые гантели — рывки","Круглая спина"]},
@@ -282,7 +285,7 @@ const ISO = {seatcalf:"3 × 12–20",butterfly:"3 × 10–15",straightpd:"3 × 1
 Object.assign(ISO,{bwsquat:"3 × 15–20",bwlunge:"3 × 10–12",splitsq:"3 × 10–12",incpush:"3 × 8–15",dpush:"3 × 6–12",feetpush:"3 × 6–12",
   benchdip:"3 × 10–15",invrow:"3 × 8–12",bwbridge:"3 × 15–20",slbridge:"3 × 10–15",kickback:"3 × 15–20",superman:"3 × 12–15",
   revcrunch:"3 × 12–15",deadbug:"3 × 10–12",climber:"3 × 30–40 с",jumpsq:"3 × 10–15",scappull:"3 × 8–12",barraise:"3 × 10–15",
-  dbcalf:"3 × 15–20",rearraise:"3 × 12–15",dbext:"3 × 10–12"});
+  dbcalf:"3 × 15–20",rearraise:"3 × 12–15",dbext:"3 × 10–12",seatext:"3 × 10–12"});
 
 /* ===== Где тренируешься ===== */
 const PLACES = [["gym","🏋️","В зале","Тренажёры, штанга, гантели"],["homedb","🏠","Дома с гантелями","Гантели и свой вес"],
@@ -353,7 +356,7 @@ const PLUS = {
   home_FA:["superman","climber"],home_FB:["bwlunge","sideplank"],home_FC:["benchdip","plank"],home_UP:["incpush","plank"],
   home_PUSH:["climber","sideplank"],home_PULL:["plank","bwbridge"],home_LEGS:["bwbridge","jumpsq"],home_GA:["bwlunge","plank"],home_GB:["splitsq","sideplank"],
   homedb_FA:["latraise","dbcalf"],homedb_FB:["rearraise","curl"],homedb_FC:["hammer","dbcalf"],homedb_UP:["pushup","hammer"],
-  homedb_PUSH:["dpush","plank"],homedb_PULL:["sldl","deadbug"],homedb_LEGS:["slbridge","kickback"],homedb_GA:["dbcalf","plank"],homedb_GB:["bwbridge","sideplank"],
+  homedb_PUSH:["seatext","plank"],homedb_PULL:["sldl","deadbug"],homedb_LEGS:["slbridge","kickback"],homedb_GA:["dbcalf","plank"],homedb_GB:["bwbridge","sideplank"],
   street_FA:["dpush","plank"],street_FB:["scappull","jumpsq"],street_FC:["barraise","slbridge"],street_UP:["scappull","barraise"],
   street_PUSH:["incpush","plank"],street_PULL:["superman","barraise"],street_LEGS:["bwbridge","climber"],street_GA:["jumpsq","plank"],street_GB:["splitsq","barraise"]
 };
@@ -368,5 +371,20 @@ const PAIN = {
     bulgarian:["hipthrust","glute","legcurl"],legext:["legcurl","glute"],stepup:["glute","hipthrust"],jumpsq:["bwbridge","slbridge","plank"],
     bwlunge:["slbridge","bwbridge","kickback","sldl"],splitsq:["bwbridge","slbridge","kickback","sldl"]},
   shoulders:{ohp:["latraise","rearraise"],arnold:["latraise","rearraise"],dips:["pushdown","pushup","dpush"],bench:["dbbench","chestpress"],
-    inclinebb:["incline","dbbench"],skull:["pushdown","dpush"],ohext:["pushdown","dpush"],benchdip:["dpush","pushup"],dbext:["dpush","pushup"]}
+    inclinebb:["incline","dbbench"],skull:["pushdown","dpush"],ohext:["pushdown","dpush"],benchdip:["dpush","pushup"],dbext:["dpush","pushup"],seatext:["pushdown","dpush","pushup"]}
+};
+
+/* ===== Акцент на части тела (по желанию): +1 упражнение в тех днях, где эта группа уже работает ===== */
+const FOCUS = [["glutes","🍑","Ягодицы"],["legs","🦵","Ноги"],["back","🏹","Спина"],["chest","💥","Грудь"],
+  ["shoulders","🎯","Плечи"],["arms","💪","Руки"],["abs","🧱","Пресс"]];
+const FOCUS_MG = {glutes:["glutes"],legs:["quads","hams"],back:["back"],chest:["chest"],shoulders:["shoulders","reardelt"],arms:["biceps","triceps"],abs:["abs"]};
+// Кандидаты по порядку: берём первое, чего ещё нет в этот день и что есть там, где человек тренируется. Руки — бицепс и трицепс отдельно
+const FOCUS_EX = {
+  glutes:[["hipthrust","glute","abduct","kickback","bwbridge","slbridge"]],
+  legs:[["legpress","bulgarian","lunge","splitsq","bwlunge","bwsquat"],["legcurl","sldl","slbridge"]],
+  back:[["seatedrow","pulldown","row","invrow","pullup","superman"]],
+  chest:[["incline","dbbench","butterfly","floorpress","pushup","feetpush","incpush"]],
+  shoulders:[["latraise","reverfly","rearraise","facepull","feetpush"]],
+  arms:[["curl","hammer","bbcurl","chinup","invrow"],["pushdown","seatext","dbext","ohext","benchdip","dpush"]],
+  abs:[["cablecrunch","kneeraise","revcrunch","barraise","deadbug","plank","climber"]]
 };

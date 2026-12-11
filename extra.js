@@ -23,7 +23,7 @@ const ALT = {
   rdl:["glute","legcurl"], pulldown:["pullup","seatedrow"], row:["seatedrow","pulldown"],
   ohp:["latraise","incline"], legpress:["squat","lunge"], lunge:["squat","legpress"],
   incline:["dbbench","bench"], seatedrow:["row","pulldown"], glute:["rdl","lunge"],
-  curl:["hammer"], pushdown:["dips"], dbbench:["bench","incline"], pullup:["pulldown"],
+  curl:["hammer"], pushdown:["ohext","seatext","dips","skull"], dbbench:["bench","incline"], pullup:["pulldown"],
   dips:["pushdown","dbbench"], fly:["dbbench","incline"], latraise:["ohp"], facepull:["row","seatedrow"],
   legcurl:["rdl","glute"], legext:["squat","legpress"], calf:[], hammer:["curl"],
   kneeraise:["plank"], plank:["kneeraise"],
@@ -32,7 +32,7 @@ const ALT = {
   seatcalf:["calf"], pushup:["bench","dbbench"], chestpress:["bench","dbbench"], inclinebb:["incline","bench"],
   butterfly:["fly","dbbench"], chinup:["pullup","pulldown"], straightpd:["pulldown"], shrug:["facepull"],
   arnold:["ohp","latraise"], reverfly:["facepull"], bbcurl:["curl","hammer"], preacher:["curl","bbcurl"],
-  skull:["ohext","pushdown"], ohext:["skull","pushdown"], cablecrunch:["crunch","kneeraise"], crunch:["cablecrunch","plank"],
+  skull:["ohext","seatext","pushdown"], ohext:["seatext","dbext","skull","pushdown"], cablecrunch:["crunch","kneeraise"], crunch:["cablecrunch","plank"],
   sideplank:["plank"], abduct:["glute"], hyper:["rdl","glute"], stepup:["lunge","bulgarian"]
 };
 ALT.calf=["seatcalf"]; ALT.pullup.push("chinup"); ALT.fly.unshift("butterfly"); ALT.squat.push("hack","smithsquat");
@@ -41,13 +41,31 @@ Object.assign(MG,{bwsquat:["quads","glutes"],bwlunge:["quads","glutes"],splitsq:
   dpush:["triceps","chest"],feetpush:["chest","shoulders","triceps"],benchdip:["triceps"],invrow:["back","biceps","reardelt"],
   bwbridge:["glutes","hams"],slbridge:["glutes","hams"],kickback:["glutes"],superman:["back","glutes"],revcrunch:["abs"],deadbug:["abs"],
   climber:["abs"],jumpsq:["quads","glutes"],scappull:["back"],barraise:["abs"],dbcalf:["calves"],floorpress:["chest","triceps"],
-  sldl:["hams","glutes","back"],dbext:["triceps"],rearraise:["reardelt"],plie:["quads","glutes"]});
+  sldl:["hams","glutes","back"],dbext:["triceps"],seatext:["triceps"],rearraise:["reardelt"],plie:["quads","glutes"]});
 Object.assign(ALT,{bwsquat:["splitsq","bwlunge","squat"],bwlunge:["splitsq","bwsquat","lunge"],splitsq:["bwlunge","bulgarian"],
   incpush:["pushup","dbbench"],dpush:["benchdip","pushdown"],feetpush:["pushup","incline"],benchdip:["dpush","dips","pushdown"],
   invrow:["row","seatedrow","pullup"],bwbridge:["slbridge","glute","hipthrust"],slbridge:["bwbridge","glute"],kickback:["bwbridge","abduct"],
   superman:["hyper","deadbug"],revcrunch:["kneeraise","crunch"],deadbug:["plank","revcrunch"],climber:["plank","revcrunch"],
   jumpsq:["bwsquat","squat"],scappull:["invrow","pulldown"],barraise:["kneeraise","revcrunch"],dbcalf:["calf","seatcalf"],
-  floorpress:["dbbench","pushup"],sldl:["rdl","slbridge"],dbext:["ohext","benchdip"],rearraise:["reverfly","facepull"],plie:["squat","bwsquat"]});
+  floorpress:["dbbench","pushup"],sldl:["rdl","slbridge"],dbext:["seatext","ohext","benchdip"],seatext:["dbext","ohext","skull","benchdip"],rearraise:["reverfly","facepull"],plie:["squat","bwsquat"]});
+// Дополнительные похожие упражнения (добавляются в конец списка, без повторов)
+for(const [k,v] of Object.entries({
+  pulldown:["scappull","invrow"],legpress:["hack","bulgarian","bwsquat"],lunge:["bulgarian","splitsq","bwlunge"],incline:["inclinebb","chestpress","feetpush"],
+  seatedrow:["tbar","bbrow","invrow"],curl:["bbcurl","preacher"],bbsquat:["smithsquat","hack"],dbbench:["chestpress","floorpress","pushup"],
+  latraise:["arnold","rearraise"],facepull:["reverfly","rearraise"],legcurl:["sldl","hyper","slbridge"],legext:["bulgarian","splitsq"],
+  calf:["dbcalf"],hammer:["bbcurl","preacher"],kneeraise:["revcrunch","barraise","cablecrunch"],deadlift:["sldl","hipthrust"],
+  tbar:["row","pulldown"],hipthrust:["bwbridge","slbridge","kickback"],bulgarian:["splitsq","bwlunge"],seatcalf:["dbcalf"],
+  chestpress:["incline","pushup"],inclinebb:["chestpress","feetpush"],butterfly:["chestpress","pushup"],straightpd:["pullup","seatedrow"],
+  shrug:["rearraise","reverfly"],arnold:["rearraise"],reverfly:["rearraise","row"],bbcurl:["preacher"],
+  preacher:["hammer"],cablecrunch:["revcrunch","deadbug"],crunch:["revcrunch","deadbug"],sideplank:["deadbug","climber"],
+  abduct:["kickback","hipthrust"],hyper:["sldl","superman"],stepup:["splitsq","bwlunge"],plank:["sideplank","climber"],
+  splitsq:["lunge","stepup"],incpush:["feetpush","chestpress"],dpush:["skull","seatext","dips"],feetpush:["dpush","inclinebb"],
+  slbridge:["hipthrust","kickback"],kickback:["slbridge","glute"],superman:["sldl","plank"],revcrunch:["cablecrunch","barraise"],
+  deadbug:["sideplank","crunch"],climber:["kneeraise","sideplank"],jumpsq:["splitsq","legpress"],scappull:["pullup","row"],
+  barraise:["cablecrunch","deadbug"],dbcalf:["plie"],floorpress:["incline","feetpush"],sldl:["legcurl","bwbridge"],
+  rearraise:["shrug","invrow"],plie:["legpress","bwbridge"]
+})) ALT[k]=[...new Set([...(ALT[k]??[]),...v])].filter(x=>x&&x!==k&&EX[x]);
+
 ALT.pullup.push("invrow","scappull"); ALT.chinup.push("invrow"); ALT.dips.push("benchdip"); ALT.pushup.unshift("incpush","dpush");
 ALT.row.push("invrow"); ALT.ohp.push("rearraise"); ALT.rdl.push("sldl"); ALT.glute.unshift("bwbridge"); ALT.plank.push("deadbug");
 
@@ -109,6 +127,15 @@ const GUIDES = [
     "Тянущая боль в мышцах через 1–3 дня после тренировки (крепатура) — нормально.",
     "Резкая боль во время упражнения, боль в суставе, щелчки с болью — сразу остановись.",
     "Если боль не проходит несколько дней или мешает двигаться — к врачу."]},
+  {t:"Что съесть перед тренировкой", b:[
+    "За 1,5–3 часа — обычная еда: углеводы + белок, немного жира. Например: гречка или рис с курицей, омлет с хлебом, паста с мясом.",
+    "Если времени мало (30–60 минут) — что-то лёгкое: банан, йогурт, творог с фруктами, хлебец с мёдом.",
+    "Углеводы дают энергию на подходы, белок помогает мышцам восстановиться.",
+    "Прямо перед тренировкой не наедайся и не ешь жирное, жареное и много клетчатки — будет тяжело в животе.",
+    "Пей воду: стакан-два за пару часов до зала и понемногу во время тренировки.",
+    "Кофе за 30–60 минут добавит бодрости, если нормально его переносишь. Энергетики не нужны.",
+    "Тренируешься утром натощак и нормально себя чувствуешь — это ок. Кружится голова или нет сил — съешь банан или йогурт.",
+    "Это общие советы, не медицинская рекомендация."]},
   {t:"Питание и сон коротко", b:[
     "Мышцы растут не в зале, а во время отдыха. Спи 7–9 часов.",
     "Ешь достаточно белка: мясо, рыба, яйца, творог, бобовые. Ориентир для тех, кто тренируется, — около 1,6 г на кг веса в день.",

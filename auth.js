@@ -35,7 +35,7 @@ const TOUR=[
   {tab:"today",sel:".list",t:"План на сегодня",b:"Все упражнения с подходами и повторами. Под каждым — что ты делал в прошлый раз."},
   {tab:"workout",sel:".card",t:"Тренер в кармане",b:"Во время тренировки приложение ведёт подход за подходом и подсказывает, когда пора добавить вес."},
   {tab:"workout",sel:".links",t:"Техника и замена",b:"Забыл технику — открой фото и подсказки. Тренажёр занят — замени на похожее упражнение. После подхода включится таймер отдыха."},
-  {tab:"lib",sel:".list",t:"77 упражнений",b:"Фото начала и конца движения, карта мышц, как делать и частые ошибки."},
+  {tab:"lib",sel:".list",t:"78 упражнений",b:"Фото начала и конца движения, карта мышц, как делать и частые ошибки."},
   {tab:"progress",sel:".cal",t:"Прогресс",b:"Календарь тренировок и график, как растут твои веса."},
   {tab:"plan",sel:".seg",t:"Свои программы",b:"Бери готовую из 13, собери свою или просто вставь программу из заметок — приложение само её разберёт."}
 ];
@@ -163,8 +163,8 @@ async function deleteAccount(){
 function merge(a,b){
   const u=(x,y,key)=>{const m=new Map();[...(x??[]),...(y??[])].forEach(i=>{const k=key(i);if(!m.has(k))m.set(k,i)});return [...m.values()].sort((p,q)=>(p.ts??0)-(q.ts??0))};
   const newer=(b.objts??0)>(a.objts??0)?b:a;
-  return {logs:u(a.logs,b.logs,l=>[l.sid??l.date,l.ts??"",l.ex,l.w,l.r].join("|")),sessions:u(a.sessions,b.sessions,s=>s.sid),
-    profile:newer.profile??a.profile??b.profile??null,myprogs:newer.myprogs??{},myex:{...(b.myex??{}),...(a.myex??{})},plogs:u(a.plogs,b.plogs,l=>[l.who,l.sid,l.ts,l.ex,l.w,l.r].join("|")),objts:Math.max(a.objts??0,b.objts??0)};
+  return {logs:u(a.logs,b.logs,l=>[l.sid??l.date,l.ts??"",l.ex,l.w,l.r,l.u??""].join("|")),sessions:u(a.sessions,b.sessions,s=>s.sid),
+    profile:newer.profile??a.profile??b.profile??null,myprogs:newer.myprogs??{},myex:{...(b.myex??{}),...(a.myex??{})},plogs:u(a.plogs,b.plogs,l=>[l.who,l.sid,l.ts,l.ex,l.w,l.r,l.u??""].join("|")),objts:Math.max(a.objts??0,b.objts??0)};
 }
 let syncing=null, again=false, qt;
 function queueSync(){ if(!ACCT||DEMO) return; clearTimeout(qt); qt=setTimeout(()=>sync(),2000) }
